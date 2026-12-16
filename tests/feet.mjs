@@ -4,7 +4,7 @@ try {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   await p.goto("http://localhost:5173");
   const click = (name) => p.click('[data-act="' + name + '"]');
-  for (const id of ["0", "1", "2", "3", "4", "5", "6", "7"]) {
+  for (const id of ["0", "1", "2", "3", "4", "5", "6", "7", "8"]) {
     await p.selectOption("[name=animal]", id);
     await click("watch");
     await p.locator("[name=distance]").evaluate((e) => {

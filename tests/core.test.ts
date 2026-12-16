@@ -214,8 +214,8 @@ test("continuous tunnel entry and exit", () => {
 });
 
 import { animals } from "../src/animals";
-test("all eight animals have articulated ears and identical sole height", () => {
-  assert.equal(new Set(animals.map((a) => a.name)).size, 8);
+test("all nine animals have articulated ears and identical sole height", () => {
+  assert.equal(new Set(animals.map((a) => a.name)).size, 9);
   for (const animal of animals) {
     const { vertices } = build(animal);
     const bottoms = Array(8).fill(Infinity);

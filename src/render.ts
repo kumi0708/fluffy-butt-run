@@ -15,7 +15,7 @@ layout(location=2) in vec3 pivot;
 layout(location=3) in vec3 color;
 uniform float a[16];
 uniform vec3 angle,weight;
-uniform bool markers;
+uniform bool markers, flexibleTail;
 out vec3 rgb;
 mat2 rot(float deg){float t=radians(deg);return mat2(cos(t),sin(t),-sin(t),cos(t));}
 void main(){
@@ -33,6 +33,12 @@ void main(){
  }else if(part>1.5){
  p.xy=pivot.xy+rot(-side*(10.+5.*a[11]))*(p.xy-pivot.xy);
  p.y+=a[11];p.z+=a[11];
+ }else if(part>.5 && flexibleTail){
+ // Anchor the root; delay the wave progressively towards the tip.
+ float t=smoothstep(1.,20.,length(p-pivot));
+ p.y+=t*(a[9]+sin(a[0]-2.4*t)*a[1]*2.);
+ p.x+=t*(a[8]-a[2]);
+ p.z+=t*(a[8]*.65+1.);
  }else if(part>.5){p.xy=pivot.xy+rot(a[8]*6.)*(p.xy-pivot.xy);p.x+=a[8];p.y+=a[9];p.z-=.8;}
  float w=(1.-foot)*(1.-smoothstep(weight.x,weight.y,p.z))*(1.-smoothstep(weight.z,34.,p.y));
  float j=mix(a[6],a[7],smoothstep(-9.,9.,p.x));
@@ -45,11 +51,14 @@ void main(){
  p.xy=rot(a[4]*(1.-foot))*p.xy;
  p.y+=18.+a[10]*(1.-foot);
  p.y*=1.-a[5];p.x*=1.+a[5]*.48;
+ if(flexibleTail && part==1.)p.y=max(p.y,1.5);
  p.y-=18.;
  p.xz=rot(angle.x)*p.xz;p.yz=rot(angle.y)*p.yz;p.xy=rot(angle.z)*p.xy;
+ // Ease the long tail into the sprite margin in three-quarter views.
+ if(flexibleTail && part==1. && abs(p.x)>27.)p.x=sign(p.x)*(27.+8.*(1.-exp(-(abs(p.x)-27.)/8.)));
  // Compress only the tips of long ears as they approach the sprite edge.
  if(part>1.5 && part<3.5 && p.y>30.)p.y=30.+5.5*(1.-exp(-(p.y-30.)/5.5));
- gl_Position=vec4(p/36.,1.);gl_PointSize=6.;
+ gl_Position=vec4(p.xy/36.,p.z/48.,1.);gl_PointSize=6.;
  rgb=markers?vec3(0.,.8,.65):color;
 }`;
 export function renderer(canvas: HTMLCanvasElement) {
@@ -100,7 +109,11 @@ export function renderer(canvas: HTMLCanvasElement) {
   const pose = u("a"),
     angle = u("angle"),
     marker = u("markers");
-  g.uniform3fv(u("weight"), active.weight);
+  const setShape = () => {
+    g.uniform3fv(u("weight"), active.weight);
+    g.uniform1i(u("flexibleTail"), Number(!!active.flexibleTail));
+  };
+  setShape();
   return (a: Float32Array, yaw = 0, pitch = 10, roll = 0, mode = "") => {
     if (uploaded !== model) {
       g.bindBuffer(g.ARRAY_BUFFER, body);
@@ -108,7 +121,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       g.bufferData(g.ELEMENT_ARRAY_BUFFER, model.indices, g.STATIC_DRAW);
       g.bindBuffer(g.ARRAY_BUFFER, points);
       g.bufferData(g.ARRAY_BUFFER, markers(), g.STATIC_DRAW);
-      g.uniform3fv(u("weight"), active.weight);
+      setShape();
       uploaded = model;
     }
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
