@@ -1,0 +1,495 @@
+import "./style.css";
+import { canvas, road, play } from "./scene";
+import { settings, save, Game, Gesture, balance, Kind, Mode } from "./game";
+import { dt, clamp } from "./motion";
+import { unlock, quiet, sound } from "./audio";
+import { animals, active } from "./animals";
+import { choose, model } from "./render";
+const prefs = settings(() => localStorage.fluffy),
+  touch = new Gesture(),
+  keys = new Set<string>();
+choose(prefs.animal);
+function picker() {
+  return (
+    '<div class="picker">' +
+    btn("prev", "‹") +
+    '<select aria-label="キャラクター" name="animal">' +
+    animals
+      .map(
+        (animal, i) =>
+          '<option value="' +
+          i +
+          '" ' +
+          (active === animal ? "selected" : "") +
+          ">" +
+          animal.name +
+          "</option>",
+      )
+      .join("") +
+    "</select>" +
+    btn("next", "›") +
+    "</div>"
+  );
+}
+function changeAnimal(i: number) {
+  prefs.animal = (i + animals.length) % animals.length;
+  choose(prefs.animal);
+  save(prefs);
+  const select = ui.querySelector<HTMLSelectElement>('[name="animal"]');
+  if (select) select.value = String(prefs.animal);
+}
+const app = document.createElement("main"),
+  ui = document.createElement("article");
+app.id = "app";
+app.append(canvas, ui);
+document.body.append(app);
+let game = new Game(true),
+  screen = "title",
+  back = "title",
+  seed = 12,
+  fixed = 0,
+  safe = false,
+  quality = prefs.quality,
+  newBest = false;
+function resize() {
+  const ratio = Math.min(devicePixelRatio, [0.8, 1.25, 2][quality] || 1);
+  canvas.width = Math.round(390 * ratio);
+  canvas.height = Math.round(844 * ratio);
+  road.low = quality === 0;
+}
+resize();
+function reset() {
+  touch.cancel();
+  keys.clear();
+}
+function bestKey() {
+  return game.mode === "timed" ? "timedBest" : "best";
+}
+let hidden = false;
+function watchPanel() {
+  if (hidden) return "";
+  return (
+    btn("pause", "Ⅱ", "top") +
+    `<section class="watch">
+ <div>${["run", "jump", "slide", "boost"].map((id, i) => btn("view-" + id, ["フリフリ", "ジャンプ", "スライド", "加速"][i], game.motion === id ? "primary" : "")).join("")}</div>
+ <div>${[0.25, 0.5, 1, 2].map((n) => btn("rate-" + n, n + "×", game.rate === n ? "primary" : "")).join("")}</div>
+ </section><section class="watch lower">
+ <label>カメラ　近<input aria-label="カメラ距離" name="distance" type="range" min="0" max="60" value="${Math.round(150 - game.zoom * 100)}">遠</label>
+ <div>${btn("focus", "着地スロー " + (game.focus ? "ON" : "OFF"), game.focus ? "primary" : "")}${btn("freeze", game.frozen ? "再生" : "静止")}${btn("advance", "コマ送り")}${btn("hide", "隠す")}</div>
+ <small>画面をタップで操作パネルを表示・非表示</small>
+ </section>`
+  );
+}
+function start(mode: Mode) {
+  unlock();
+  game = new Game(mode === "relax" || mode === "watch", seed);
+  game.mode = mode;
+  hidden = false;
+  acc = 0;
+  last = performance.now();
+  game.sound = (n) => sound(prefs, n);
+  game.fixed = fixed;
+  game.safe = safe;
+  road.camera = road.boost = 0;
+  road.seed = seed;
+  show("run");
+}
+function btn(action: string, name: string, style = "") {
+  return (
+    '<button class="' +
+    style +
+    '" data-act="' +
+    action +
+    '">' +
+    name +
+    "</button>"
+  );
+}
+let guided = false;
+const guide =
+  '<div class="hint">↔ 移動　 ↑ ジャンプ　 ↓ スライド　 長押し 加速</div>';
+function show(next: string) {
+  reset();
+  if (next === "run" && screen === "pause") last = performance.now();
+  screen = next;
+  game.paused = !["run", "title"].includes(screen);
+  canvas.style.touchAction = screen === "run" ? "none" : "auto";
+  if (screen === "title") {
+    game = new Game(true);
+    road.camera = road.boost = 0;
+  }
+  const home = btn("title", "タイトルへ"),
+    retry = btn("retry", "もう一度", "primary");
+  if (next === "title")
+    ui.innerHTML =
+      btn("settings", "⚙︎", "top") +
+      picker() +
+      '<div class="logo"><b>もふケツ</b><strong>RUN!</strong><small>走る。揺れる。癒やされる。</small></div><div class="menu">' +
+      btn("endless", "▶　エンドレス", "primary") +
+      btn("relax", "☀　癒やしラン") +
+      '<div class="extras">' +
+      btn("watch", "鑑賞モード") +
+      btn("timed", "60秒アタック") +
+      "</div>" +
+      "</div>" +
+      guide;
+  if (next === "run")
+    ui.innerHTML =
+      game.mode === "watch"
+        ? watchPanel()
+        : btn("pause", "Ⅱ", "top") +
+          (prefs.hud || game.mode === "timed"
+            ? '<div class="hud"></div>' + (guided ? "" : guide)
+            : "");
+  if (next === "pause")
+    ui.innerHTML =
+      '<div class="panel"><h2>ひとやすみ</h2>' +
+      picker() +
+      btn("run", "再開", "primary") +
+      btn("retry", "最初から") +
+      btn("settings", "設定") +
+      home +
+      "</div>";
+  if (next === "result")
+    ui.innerHTML =
+      '<div class="panel"><h2>' +
+      (newBest ? "ベスト更新！" : "おつかれさま！") +
+      "</h2>" +
+      (game.mode === "timed" ? "60秒タイムアタック<br>" : "") +
+      game.score +
+      " 点　" +
+      Math.floor(game.d) +
+      " m<br>BEST " +
+      prefs[bestKey()] +
+      retry +
+      home +
+      "</div>";
+  if (next === "settings") {
+    ui.innerHTML =
+      '<div class="panel"><h2>設定</h2>' +
+      Object.entries({
+        volume: "音量",
+        quality: "画質 低〜高",
+        auto: "自動画質",
+        reduced: "効果を減らす",
+        sensitivity: "操作感度",
+        hud: "HUD",
+      })
+        .map(([k, label]) => {
+          const v = prefs[k as keyof typeof prefs];
+          return (
+            "<label>" +
+            label +
+            '<input name="' +
+            k +
+            '" ' +
+            (typeof v === "boolean"
+              ? "type=checkbox " + (v ? "checked" : "")
+              : "type=range min=" +
+                (k === "sensitivity" ? 40 : 0) +
+                " max=" +
+                (k === "quality" ? 2 : k === "volume" ? 100 : 180) +
+                " value=" +
+                v) +
+            "></label>"
+          );
+        })
+        .join("") +
+      btn("back", "戻る", "primary") +
+      "</div>";
+  }
+}
+ui.oninput = (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.name === "animal") {
+    changeAnimal(Number(el.value));
+    return;
+  }
+  if (el.name === "distance") {
+    game.zoom = 1.5 - Number(el.value) / 100;
+    return;
+  }
+  Object.assign(prefs, {
+    [el.name]: el.type === "checkbox" ? el.checked : +el.value,
+  });
+  save(prefs);
+  quality = prefs.quality;
+  resize();
+};
+ui.onclick = (e) => {
+  const action = (e.target as HTMLElement).dataset.act;
+  if (!action) return;
+  unlock();
+  if (action === "prev" || action === "next") {
+    changeAnimal(animals.indexOf(active) + (action === "next" ? 1 : -1));
+    return;
+  }
+  if (action === "retry") start(game.mode);
+  else if (
+    action === "endless" ||
+    action === "relax" ||
+    action === "watch" ||
+    action === "timed"
+  )
+    start(action);
+  else if (
+    action.startsWith("view-") ||
+    action.startsWith("rate-") ||
+    action === "focus" ||
+    action === "hide" ||
+    action === "freeze" ||
+    action === "advance"
+  ) {
+    if (action === "freeze") game.frozen = !game.frozen;
+    if (action === "advance") {
+      game.frozen = true;
+      game.step();
+      game.step();
+      acc = 0;
+    }
+    if (action.startsWith("view-")) game.select(action.slice(5));
+    if (action.startsWith("rate-")) game.rate = Number(action.slice(5));
+    if (action === "focus") {
+      game.focus = !game.focus;
+      if (game.focus) game.select("jump");
+    }
+    if (action === "hide") hidden = true;
+    ui.innerHTML = watchPanel();
+  } else {
+    if (action === "settings") back = screen;
+    if (action === "run") last = performance.now();
+    show(action === "back" ? back : action);
+  }
+};
+show("title");
+canvas.onpointerdown = (e) => {
+  if (screen !== "run" || touch.id !== -1) return;
+  if (game.mode === "watch") {
+    hidden = !hidden;
+    ui.innerHTML = watchPanel();
+    return;
+  }
+  canvas.setPointerCapture(e.pointerId);
+  touch.begin(
+    e.pointerId,
+    e.clientX,
+    e.clientY,
+    performance.now(),
+    game.target,
+  );
+};
+canvas.onpointermove = (e) => {
+  if (e.pointerId !== touch.id) return;
+  const action = touch.move(e.pointerId, e.clientX, e.clientY);
+  if (action === "jump") game.m.jump();
+  if (action === "slide") game.m.slide();
+  if (touch.mode === "drag")
+    game.target = clamp(
+      touch.start +
+        ((e.clientX - touch.x) * prefs.sensitivity * 0.026) /
+          canvas.clientWidth,
+      -0.68,
+      0.68,
+    );
+};
+canvas.onpointerup = (e) => {
+  canvas.onpointermove?.call(canvas, e);
+  touch.cancel(e.pointerId);
+};
+canvas.onpointercancel = canvas.onlostpointercapture = (e) =>
+  touch.cancel(e.pointerId);
+canvas.oncontextmenu = (e) => e.preventDefault();
+window.onkeydown = (e) => {
+  if (e.repeat) return;
+  if (e.code === "Escape" && ["pause", "run"].includes(screen)) {
+    unlock();
+    show(screen === "run" ? "pause" : "run");
+    return;
+  }
+  if (screen !== "run") return;
+  if (game.mode === "watch") {
+    if (e.code === "Space") {
+      e.preventDefault();
+      hidden = !hidden;
+      ui.innerHTML = watchPanel();
+    }
+    return;
+  }
+  e.preventDefault();
+  keys.add(e.code);
+  if (["Space", "ArrowUp"].includes(e.code)) game.m.jump();
+  if (e.code === "ArrowDown") game.m.slide();
+};
+window.onkeyup = (e) => keys.delete(e.code);
+function suspend() {
+  reset();
+  if (screen === "run") show("pause");
+  quiet();
+}
+window.onblur = suspend;
+document.addEventListener("freeze", suspend);
+window.addEventListener("pagehide", suspend);
+document.onvisibilitychange = () => {
+  if (document.hidden) suspend();
+  last = performance.now();
+  acc = 0;
+};
+let debug: HTMLElement | undefined;
+if (location.search.includes("game=1")) {
+  const box = document.createElement("details");
+  box.open = true;
+  box.innerHTML =
+    '<summary>Game Lab</summary><a href="?debug=1">Character Lab</a><pre></pre>seed <input name=seed type=number value=12>速度 <input name=fixed type=number value=0>無敵<input type=checkbox name=safe><select><option>高</option><option>中</option><option>低</option></select><br>' +
+    ["root", "branch", "stone", "nut"].map((k) => btn(k, k)).join("") +
+    "<br>" +
+    Object.entries(balance)
+      .map(
+        ([k, v]) =>
+          k + "<input name=" + k + " type=number step=.1 value=" + v + ">",
+      )
+      .join("");
+  document.body.append(box);
+  debug = box.querySelector("pre")!;
+  box.onchange = (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.name === "seed") seed = Math.trunc(+el.value);
+    else if (el.name === "fixed") game.fixed = fixed = clamp(+el.value, 0, 16);
+    else if (el.name === "safe") game.safe = safe = el.checked;
+    else if (el.name in balance)
+      Object.assign(balance, {
+        [el.name]:
+          el.name === "life"
+            ? clamp(Math.round(+el.value), 1, 9)
+            : el.name === "interval"
+              ? clamp(+el.value, 1.5, 6)
+              : el.name === "maxSpeed"
+                ? clamp(+el.value, 8, 16)
+                : el.name === "boost"
+                  ? clamp(+el.value, 1, 1.5)
+                  : clamp(+el.value, 0.1, 500),
+      });
+    else {
+      quality = 2 - (el as unknown as HTMLSelectElement).selectedIndex;
+      resize();
+    }
+  };
+  box.onclick = (e) => {
+    const k = (e.target as HTMLElement).dataset.act;
+    if (k) game.add(Math.floor(game.d + 26), k as Kind);
+  };
+}
+let last = performance.now(),
+  acc = 0,
+  frames = 0,
+  since = last,
+  slow = 0,
+  fast = 0,
+  update = 0;
+function frame(now: number) {
+  requestAnimationFrame(frame);
+  if (document.hidden) return;
+  const delta = Math.max(0, (now - last) / 1000);
+  const elapsed = Math.min(delta, 0.067);
+  last = now;
+  const begin = performance.now();
+  if (!game.paused) {
+    acc +=
+      Math.min(elapsed, game.mode === "timed" ? game.remaining : Infinity) *
+      game.playback;
+    const dir =
+      +(keys.has("KeyD") || keys.has("ArrowRight")) -
+      +(keys.has("KeyA") || keys.has("ArrowLeft"));
+    const hold =
+      touch.hold(now) || keys.has("ShiftLeft") || keys.has("ShiftRight");
+    while (acc >= dt) {
+      if (screen === "title") {
+        game.d += dt * 8;
+        game.m.step(8);
+      } else game.step(dir, hold);
+      road.camera += (game.x * 0.66 - road.camera) * dt * 8;
+      road.camera = game.x - clamp(game.x - road.camera, -0.27, 0.27);
+      road.boost = prefs.reduced ? 0 : game.boost;
+      acc -= dt;
+    }
+    game.countdown(delta);
+    if (game.finished) {
+      newBest = game.score > prefs[bestKey()];
+      if (newBest) {
+        prefs[bestKey()] = game.score;
+        save(prefs);
+      }
+      show("result");
+    }
+  }
+  update += performance.now() - begin;
+  play(
+    game,
+    game.frozen ? 1 : acc / dt,
+    screen === "title" || (screen === "settings" && back === "title"),
+    prefs.reduced,
+  );
+  if (debug) {
+    debug.dataset.state = game.m.state;
+    debug.dataset.x = String(game.x);
+    debug.dataset.boost = String(game.boost);
+  }
+  const hud = ui.querySelector(".hud");
+  if (hud && frames % 5 === 0) {
+    hud.innerHTML =
+      "<b>" +
+      game.score +
+      "</b>　BEST " +
+      prefs[bestKey()] +
+      "<br><span>" +
+      (game.mode === "timed"
+        ? Math.ceil(game.remaining) + " 秒"
+        : "♥".repeat(game.lives)) +
+      "</span>　" +
+      game.combo +
+      ' COMBO<i style="width:' +
+      game.energy * 50 +
+      '%"></i>';
+    if (game.d > 42) {
+      guided = true;
+      ui.querySelector(".hint")?.remove();
+    }
+  }
+  frames++;
+  if (now - since > 1000) {
+    const ms = (now - since) / frames;
+    if (debug)
+      debug.textContent =
+        Math.round(1000 / ms) +
+        " FPS  " +
+        ms.toFixed(1) +
+        " ms  update " +
+        (update / frames).toFixed(2) +
+        " ms\nGL 1 call " +
+        model.vertices.length / 10 +
+        " vertices " +
+        canvas.width +
+        "×" +
+        canvas.height +
+        "\n" +
+        game.speed.toFixed(1) +
+        " m/s " +
+        game.m.phaseName +
+        " " +
+        (game.m.height ? "air" : "ground") +
+        " " +
+        game.last;
+    slow = ms > 23 ? slow + 1 : 0;
+    fast = ms < 17.8 ? fast + 1 : 0;
+    if (
+      prefs.auto &&
+      ((slow >= 2 && quality > 0) || (fast >= 9 && quality < prefs.quality))
+    ) {
+      quality += slow ? -1 : 1;
+      resize();
+      slow = fast = 0;
+    }
+    frames = update = 0;
+    since = now;
+  }
+}
+requestAnimationFrame(frame);
