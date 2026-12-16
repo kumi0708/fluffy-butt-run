@@ -17,7 +17,8 @@ try {
   await p.waitForSelector(".picker");
   const foods = new Set();
   for (let i = 0; i < 15; i++) {
-    await p.selectOption("[name=animal]", String(i));
+    await p.tap(".openRoster");
+    await p.tap('[data-animal="' + String(i) + '"]');
     foods.add(await p.locator(".snackIcon").getAttribute("aria-label"));
   }
   assert.equal(foods.size, 15);
@@ -26,7 +27,8 @@ try {
   await p.waitForTimeout(1050);
   await p.screenshot({ path: "/tmp/run-new.png" });
   await click("pause");
-  await p.selectOption("[name=animal]", "1");
+  await p.tap(".openRoster");
+  await p.tap('[data-animal="1"]');
   await click("run");
   await p.waitForTimeout(300);
   assert.match(await p.locator(".progress").innerText(), /にんじん/);
@@ -36,7 +38,8 @@ try {
   await p.goto("http://localhost:5173/?game=1");
   await p.check("[name=safe]");
   await p.tap("summary");
-  await p.selectOption("[name=animal]", "8");
+  await p.tap(".openRoster");
+  await p.tap('[data-animal="8"]');
   await click("endless");
   const at = async (d) =>
     p.waitForFunction(

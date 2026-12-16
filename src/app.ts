@@ -1,3 +1,4 @@
+import { openRoster } from "./roster";
 import { favorite } from "./snacks";
 import { icon } from "./icons";
 import { zone, zones } from "./roadMath";
@@ -39,20 +40,9 @@ function picker() {
     '<div class="picker">' +
     btn("prev", "‹") +
     badgeHTML +
-    '<select aria-label="キャラクター" name="animal">' +
-    animals
-      .map(
-        (animal, i) =>
-          '<option value="' +
-          i +
-          '" ' +
-          (active === animal ? "selected" : "") +
-          ">" +
-          animal.name +
-          "</option>",
-      )
-      .join("") +
-    '</select><span class="rosterCount">' +
+    '<button class="openRoster" data-act="roster" aria-haspopup="dialog" aria-label="キャラ一覧を開く">' +
+    active.name +
+    '</button><span class="rosterCount">' +
     (animals.indexOf(active) + 1) +
     "/" +
     animals.length +
@@ -66,10 +56,10 @@ function changeAnimal(i: number) {
   choose(prefs.animal);
   snackBadge();
   save(prefs);
-  const select = ui.querySelector<HTMLSelectElement>('[name="animal"]');
+  const label = ui.querySelector(".openRoster");
   const count = ui.querySelector(".rosterCount");
   if (count) count.textContent = prefs.animal + 1 + "/" + animals.length + " ▾";
-  if (select) select.value = String(prefs.animal);
+  if (label) label.textContent = active.name;
 }
 const app = document.createElement("main"),
   ui = document.createElement("article");
@@ -252,10 +242,6 @@ function show(next: string) {
 }
 ui.oninput = (e) => {
   const el = e.target as HTMLInputElement;
-  if (el.name === "animal") {
-    changeAnimal(Number(el.value));
-    return;
-  }
   if (el.name === "distance") {
     game.zoom = 1.5 - Number(el.value) / 100;
     return;
@@ -271,6 +257,7 @@ ui.onclick = (e) => {
   const action = (e.target as HTMLElement).dataset.act;
   if (!action) return;
   unlock();
+  if (action === "roster") return openRoster(changeAnimal);
   if (action === "prev" || action === "next") {
     changeAnimal(animals.indexOf(active) + (action === "next" ? 1 : -1));
     return;
@@ -360,6 +347,7 @@ document.body.onpointercancel = document.body.onlostpointercapture = (e) =>
   touch.cancel(e.pointerId);
 canvas.oncontextmenu = (e) => e.preventDefault();
 window.onkeydown = (e) => {
+  if (document.querySelector("dialog[open]")) return;
   if (e.repeat) return;
   if (e.code === "Escape" && ["pause", "run"].includes(screen)) {
     unlock();

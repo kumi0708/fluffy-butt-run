@@ -75,16 +75,25 @@ try {
     );
   }
   await p.screenshot({ path: "docs/title.png" });
-  assert.equal(await p.locator(".picker option").count(), 15);
+  await click("roster");
+  assert.equal(await p.locator(".cards button").count(), 15);
+  assert.equal(
+    await p.locator(".cards [aria-pressed=true] b").innerText(),
+    "ハムスター",
+  );
+  await p.screenshot({ path: "docs/roster.png" });
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("dialog", { state: "detached" });
   await p.goto(url + "?animal=コツメカワウソ");
   await p.waitForSelector(".picker");
-  assert.equal(await p.locator("option:checked").innerText(), "コツメカワウソ");
+  assert.equal(await p.locator(".openRoster").innerText(), "コツメカワウソ");
   assert.equal(await p.locator(".snackIcon").getAttribute("title"), "カニ");
   await click("next");
-  assert.equal(await p.locator("option:checked").innerText(), "パンダ");
-  await p.selectOption("[name=animal]", "14");
+  assert.equal(await p.locator(".openRoster").innerText(), "パンダ");
+  await p.tap(".openRoster");
+  await p.tap('[data-animal="14"]');
   await click("next");
-  assert.equal(await p.locator("option:checked").innerText(), "ハムスター");
+  assert.equal(await p.locator(".openRoster").innerText(), "ハムスター");
   await p.waitForFunction(
     async () => !(await caches.keys()).some((x) => x.endsWith("-old")),
   );

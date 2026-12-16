@@ -5,10 +5,14 @@ try {
   await p.goto("http://localhost:5173");
   await p.waitForSelector(".picker");
   const click = (name) => p.click('[data-act="' + name + '"]');
-  for (const id of await p
-    .locator(".picker option")
-    .evaluateAll((options) => options.map((o) => o.value))) {
-    await p.selectOption("[name=animal]", id);
+  await click("roster");
+  const ids = await p
+    .locator(".cards button")
+    .evaluateAll((cards) => cards.map((card) => card.dataset.animal));
+  await p.keyboard.press("Escape");
+  for (const id of ids) {
+    await p.click(".openRoster");
+    await p.click('[data-animal="' + id + '"]');
     await click("watch");
     await p.locator("[name=distance]").evaluate((e) => {
       e.value = 0;

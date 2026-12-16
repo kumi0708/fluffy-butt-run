@@ -291,7 +291,7 @@ article > .picker {
   box-shadow: none;
   overflow: visible;
 }
-article > .picker select {
+article > .picker .openRoster {
   position: absolute;
   top: 32.8%;
   left: 50%;
@@ -303,10 +303,10 @@ article > .picker select {
   box-shadow: 0 0.7cqw #65371f;
   background: #fff2ca;
   font-size: 5cqw;
-  text-align-last: center;
+  min-height: 0;
   cursor: pointer;
 }
-article > .picker button {
+article > .picker button:not(.openRoster) {
   position: absolute;
   top: 58%;
   transform: translateY(-50%);
@@ -325,10 +325,10 @@ article > .picker button:first-child {
 article > .picker button:last-child {
   right: 1%;
 }
-article > .picker button:active {
+article > .picker button:not(.openRoster):active {
   transform: translateY(-50%) scale(0.9);
 }
-.picker button {
+.picker button:not(.openRoster) {
   padding: 0;
   width: 11cqw;
   min-height: 11cqw;
@@ -338,7 +338,7 @@ article > .picker button:active {
   line-height: 1;
   box-shadow: none;
 }
-.picker select {
+.picker .openRoster {
   background: transparent;
   color: #65371f;
   text-align: center;
@@ -348,6 +348,8 @@ article > .picker button:active {
   flex: 1;
   min-width: 0;
   height: 100%;
+  padding: 0;
+  box-shadow: none;
   appearance: none;
 }
 canvas.snackIcon {
@@ -370,7 +372,7 @@ article > .picker canvas.snackIcon {
   z-index: 1;
   box-shadow: 0 0.7cqw #65371f;
 }
-article > .picker select {
+article > .picker .openRoster {
   padding: 0 14cqw 0 10cqw;
   width: 65cqw;
   font-size: 4.65cqw;
@@ -449,4 +451,101 @@ article > .picker .rosterCount {
   top: 35.23%;
   transform: translateY(-50%);
   right: 20%;
+}
+.roster {
+  container-type: inline-size;
+  width: min(96vw, max(312px, 48dvh), 470px);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  border: 4px solid #67371f;
+  border-radius: 26px;
+  color: #63321d;
+  background: #fff0c9;
+  box-shadow:
+    0 6px #67371f,
+    0 18px 48px #25170f66;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+.roster::backdrop {
+  background: #183025aa;
+}
+.roster header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff0c9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2cqw 3cqw;
+}
+.roster h2 {
+  font-size: 5.6cqw;
+  margin: 0 0 0 2cqw;
+}
+.roster header button {
+  width: 11cqw;
+  height: 11cqw;
+  padding: 0;
+  font-size: 7cqw;
+  line-height: 1;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 1cqw 3cqw 4cqw;
+  gap: 2cqw;
+}
+.cards button {
+  position: relative;
+  padding: 1cqw 0 1.5cqw;
+  border: 0.55cqw solid #dbad72;
+  border-radius: 4cqw;
+  background: linear-gradient(#fff9e4, #fffef7);
+  box-shadow: 0 0.65cqw #c38b51;
+  display: grid;
+  justify-items: center;
+  gap: 0.4cqw;
+  font-size: 3.55cqw;
+  line-height: 1.25;
+}
+.cards button[aria-pressed="true"] {
+  background: #ffdb91;
+  border-color: #bd501b;
+  box-shadow: 0 0.65cqw #a8491b;
+}
+.cards button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 1cqw;
+  top: 1cqw;
+  border-radius: 50%;
+  background: #c84a17;
+  color: white;
+  width: 5.6cqw;
+  line-height: 5.6cqw;
+}
+.cards button:focus-visible {
+  outline: 3px solid #24715e;
+}
+.portrait {
+  width: 22cqw;
+  aspect-ratio: 160/144;
+  background-image: url("/roster.png");
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0.8cqw 0.3cqw #88452733);
+}
+.cards small {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  color: #84512c;
+  font-size: 3cqw;
+}
+.cards canvas {
+  position: static;
+  width: 5cqw !important;
+  height: 5cqw !important;
 }

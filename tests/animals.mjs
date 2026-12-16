@@ -23,10 +23,11 @@ try {
     await p.screenshot({ path: "/tmp/animal" + i + ".png" });
   }
   await p.reload();
-  assert.equal(await p.locator("[name=animal]").inputValue(), "14");
+  assert.equal(await p.locator(".openRoster").innerText(), "こじか");
   await click("watch");
   await click("pause");
-  await p.selectOption("[name=animal]", "1");
+  await p.tap(".openRoster");
+  await p.tap('[data-animal="1"]');
   await click("run");
   await click("focus");
   await p.waitForTimeout(350);
