@@ -134,6 +134,62 @@ function make(name: Snack) {
       );
       for (const x of [-15, 0, 15]) oval(x, 0, 3, 3, "#ae5b28");
       break;
+    case "笹":
+      line("M-36 46 L24 -40", green, 9);
+      shape("M-12 13 Q-55 -3 -39 -48 Q-9 -36 -12 13", leaf, green);
+      shape("M3 -8 Q-6 -51 43 -53 Q35 -21 3 -8", leaf, green);
+      shape("M-18 22 Q16 -13 53 12 Q25 42 -18 22", leaf, green);
+      line("M-5 19 L26 13 M-18 -2 L-30 -28", white, 4);
+      break;
+    case "いなりずし":
+      c.rotate(-0.3);
+      shape(
+        "M-49 18 L-41 -23 Q-34 -40 27 -33 Q49 -31 49 14 Q47 39 -32 33Z",
+        "#d57727",
+      );
+      oval(0, -4, 41, 25, gold, 4);
+      oval(0, -4, 34, 18, white);
+      for (const x of [-18, 0, 18]) oval(x, -6, 3, 6, ink, 0, 0.55);
+      line("M-13 9 L-2 5 M10 -13 L19 -17", green, 5);
+      break;
+    case "りんご":
+      line("M0 -18 Q-2 -37 8 -49", ink, 8);
+      oval(20, -37, 18, 9, leaf, 4, -0.45);
+      shape("M0 -23 C-66 -49 -47 55 0 41 C47 55 66 -49 0 -23", red);
+      oval(-22, -4, 6, 11, white, 0, 0.33);
+      break;
+    case "クローバー":
+      line("M0 0 Q5 33 29 50", green, 8);
+      for (let i = 0; i < 4; i++) {
+        shape("M0 0 C-58 -11 -38 -61 0 -38 C38 -61 58 -11 0 0", leaf, green);
+        line("M0 0 L0 -22", white, 4);
+        c.rotate(Math.PI / 2);
+      }
+      oval(0, 0, 7, 7, gold, 3);
+      break;
+    case "ぶどう":
+      oval(17, -35, 22, 11, leaf, 5, -0.5);
+      line("M-3 -16 Q0 -40 -17 -47", ink, 7);
+      for (const [x, y] of [
+        [0, 35],
+        [-13, 11],
+        [13, 11],
+        [-27, -13],
+        [27, -13],
+        [0, -17],
+      ]) {
+        oval(x, y, 17, 17, "#9953d5", 5);
+        oval(x - 5, y - 6, 5, 4, white);
+      }
+      break;
+    case "もみじ":
+      line("M0 20 L-7 49", ink, 7);
+      shape(
+        "M0 22 L-36 33 L-26 14 L-54 -4 L-28 -3 L-38 -38 L-11 -17 L0 -55 L12 -17 L40 -38 L28 -3 L54 -4 L28 14 L37 33Z",
+        red,
+      );
+      line("M0 -24 L0 21 M-22 -10 L0 15 L22 -10", gold, 5);
+      break;
     case "カニ":
       for (const s of [-1, 1]) {
         c.save();

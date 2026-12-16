@@ -1,3 +1,4 @@
+import { forestFriends } from "./forest";
 import { otter } from "./otter";
 import { friend } from "./friends";
 import { defaults } from "./motion";
@@ -159,6 +160,7 @@ export const animals = [
   friend("squirrel"),
   friend("corgi"),
   otter,
+  ...forestFriends,
 ];
 export let active = hamster;
 export function setActive(index: number) {

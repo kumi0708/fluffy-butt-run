@@ -75,11 +75,14 @@ try {
     );
   }
   await p.screenshot({ path: "docs/title.png" });
-  assert.equal(await p.locator(".picker option").count(), 9);
+  assert.equal(await p.locator(".picker option").count(), 15);
   await p.goto(url + "?animal=コツメカワウソ");
   await p.waitForSelector(".picker");
   assert.equal(await p.locator("option:checked").innerText(), "コツメカワウソ");
   assert.equal(await p.locator(".snackIcon").getAttribute("title"), "カニ");
+  await click("next");
+  assert.equal(await p.locator("option:checked").innerText(), "パンダ");
+  await p.selectOption("[name=animal]", "14");
   await click("next");
   assert.equal(await p.locator("option:checked").innerText(), "ハムスター");
   await p.waitForFunction(

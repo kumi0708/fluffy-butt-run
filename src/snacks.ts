@@ -11,6 +11,12 @@ export const snacks = {
   リス: "どんぐり",
   コーギー: "骨クッキー",
   コツメカワウソ: "カニ",
+  パンダ: "笹",
+  キツネ: "いなりずし",
+  こぶた: "りんご",
+  ひつじ: "クローバー",
+  レッサーパンダ: "ぶどう",
+  こじか: "もみじ",
 } as const;
 export type Snack = (typeof snacks)[keyof typeof snacks];
 export function favorite() {

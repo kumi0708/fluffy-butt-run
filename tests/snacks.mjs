@@ -16,11 +16,11 @@ try {
   const click = (k) => p.tap('[data-act="' + k + '"]');
   await p.waitForSelector(".picker");
   const foods = new Set();
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 15; i++) {
     await p.selectOption("[name=animal]", String(i));
     foods.add(await p.locator(".snackIcon").getAttribute("aria-label"));
   }
-  assert.equal(foods.size, 9);
+  assert.equal(foods.size, 15);
   await p.screenshot({ path: "/tmp/title-new.png" });
   await click("endless");
   await p.waitForTimeout(1050);

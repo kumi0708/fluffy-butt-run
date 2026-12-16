@@ -2,7 +2,7 @@
 
 **[ブラウザで遊ぶ](https://kumi0708.github.io/fluffy-butt-run/)**　·　[操作方法](#操作方法)　·　[動きのしくみ](#動きのしくみ)　·　[開発とテスト](#開発とテスト)
 
-走る。揺れる。癒やされる。小さな後ろ姿を追いかけて、森の獣道を駆け抜ける縦画面のランゲームです。9匹の中から気になる子を選んだら、まずはジャンプ。踏み切りでぎゅっと縮み、着地のあとにもう一度、ぷるんと揺れます。
+走る。揺れる。癒やされる。小さな後ろ姿を追いかけて、森の獣道を駆け抜ける縦画面のランゲームです。15匹の中から気になる子を選んだら、まずはジャンプ。踏み切りでぎゅっと縮み、着地のあとにもう一度、ぷるんと揺れます。
 
 <p align="center">
   <img src="docs/title.png" width="30%" alt="タイトル画面でハムスターを選択">
@@ -10,7 +10,7 @@
   <img src="docs/watch.png" width="30%" alt="鑑賞モードでしろうさぎのジャンプをスロー再生">
 </p>
 
-**English** · [Play in your browser](https://kumi0708.github.io/fluffy-butt-run/). Pick one of nine animals and follow it through a forest in this portrait runner. Drag to steer, swipe up to jump or down to slide, and hold still to boost. On a keyboard, use the arrow keys, Shift and Esc. Try **鑑賞モード** for slow-motion landings. The game uses procedural sprite stacking, WebGL2 and synthesized sound.
+**English** · [Play in your browser](https://kumi0708.github.io/fluffy-butt-run/). Pick one of fifteen animals and follow it through a forest in this portrait runner. Drag to steer, swipe up to jump or down to slide, and hold still to boost. On a keyboard, use the arrow keys, Shift and Esc. Try **鑑賞モード** for slow-motion landings. The game uses procedural sprite stacking, WebGL2 and synthesized sound.
 
 ## はじめて遊ぶとき
 
@@ -43,26 +43,34 @@
 
 ![上段は左右に体重を移しながら走る様子、下段は踏み切り、空中、下降、着地の連続写真](docs/motion.png)
 
-## 9匹の走り方
+## 15匹の走り方
+
+表の名前を押すと、その子を選んだ状態でゲームが開きます。
 
 ポーズ画面でもキャラクターを交代できます。足取りや体の揺れ方はそれぞれ異なりますが、前進速度、ジャンプの高さ、衝突判定、得点ルールは共通です。
 
 | キャラクター | おやつ | 後ろ姿の見どころ |
 | --- | --- | --- |
-| ハムスター | ひまわりの種 | 左右に揺れる腰を小さな尻尾が追いかけます。 |
-| しろうさぎ | にんじん | 大きく弾むたびに長い耳が揺れます。 |
-| 三毛ねこ | さかな | 軽い足取りに合わせて曲がった尻尾を振ります。 |
-| たぬき | 柿 | ゆったり腰を振ると、太い尻尾がついてきます。 |
-| モルモット | パプリカ | 垂れ耳を揺らして小刻みに走ります。 |
-| チンチラ | 牧草 | 大きな丸耳と、着地したあとの柔らかな跳ね返りが特徴です。 |
-| リス | どんぐり | しま模様の背中から大きな尻尾がのぞきます。 |
-| コーギー | 骨クッキー | 短い足を踏み替えるたびに、白いハート模様が左右に動きます。 |
+| [ハムスター](https://kumi0708.github.io/fluffy-butt-run/?animal=ハムスター) | ひまわりの種 | 左右に揺れる腰を小さな尻尾が追いかけます。 |
+| [しろうさぎ](https://kumi0708.github.io/fluffy-butt-run/?animal=しろうさぎ) | にんじん | 大きく弾むたびに長い耳が揺れます。 |
+| [三毛ねこ](https://kumi0708.github.io/fluffy-butt-run/?animal=三毛ねこ) | さかな | 軽い足取りに合わせて曲がった尻尾を振ります。 |
+| [たぬき](https://kumi0708.github.io/fluffy-butt-run/?animal=たぬき) | 柿 | ゆったり腰を振ると、太い尻尾がついてきます。 |
+| [モルモット](https://kumi0708.github.io/fluffy-butt-run/?animal=モルモット) | パプリカ | 垂れ耳を揺らして小刻みに走ります。 |
+| [チンチラ](https://kumi0708.github.io/fluffy-butt-run/?animal=チンチラ) | 牧草 | 大きな丸耳と、着地したあとの柔らかな跳ね返りが特徴です。 |
+| [リス](https://kumi0708.github.io/fluffy-butt-run/?animal=リス) | どんぐり | しま模様の背中から大きな尻尾がのぞきます。 |
+| [コーギー](https://kumi0708.github.io/fluffy-butt-run/?animal=コーギー) | 骨クッキー | 短い足を踏み替えるたびに、白いハート模様が左右に動きます。 |
 | [コツメカワウソ](https://kumi0708.github.io/fluffy-butt-run/?animal=コツメカワウソ) | カニ | 低い姿勢で腰をひねり、太い根元から尻尾の先まで順にしなります。 |
+| [パンダ](https://kumi0708.github.io/fluffy-butt-run/?animal=パンダ) | 笹 | 大きく腰を振り、ゆっくり足を踏み替えます。 |
+| [キツネ](https://kumi0708.github.io/fluffy-butt-run/?animal=キツネ) | いなりずし | 白い尾先が一拍遅れてついてきます。 |
+| [こぶた](https://kumi0708.github.io/fluffy-butt-run/?animal=こぶた) | りんご | 巻き尾の両脇にピンクの丸い模様があります。 |
+| [ひつじ](https://kumi0708.github.io/fluffy-butt-run/?animal=ひつじ) | クローバー | 垂れ耳とふわふわの毛が着地で弾みます。 |
+| [レッサーパンダ](https://kumi0708.github.io/fluffy-butt-run/?animal=レッサーパンダ) | ぶどう | 太いしましまのしっぽを横に振ります。 |
+| [こじか](https://kumi0708.github.io/fluffy-butt-run/?animal=こじか) | もみじ | 白い斑点と大きな耳が小刻みに跳ねます。 |
 
 <details>
-<summary>9匹を後方・斜め後方・正面から見比べる</summary>
+<summary>15匹を後方・斜め後方・正面から見比べる</summary>
 
-![Character Labで撮影した全9匹。3匹ずつ後方、斜め後方、正面の順に表示](docs/animals.png)
+![Character Labで撮影した全15匹。3匹ずつ後方、斜め後方、正面の順に表示](docs/animals.png)
 
 </details>
 
@@ -130,7 +138,7 @@
 - Xは右、Yは上、Zは進行方向。空きセルは−1、黒は0として区別します。面は外向きの右手則で生成し、部品のピボット回転を親の回転より先に適用します。全パーツで深度バッファを共有します。
 - 断面は初期化時とキャラ変更時に生成します。背景の木や草花、おやつのアイコンは生成したCanvasを再利用します。
 - 内部解像度のDPR上限は2です。平均フレーム時間が23msを超える状態が約2秒続くと画質を一段下げ、17.8ms未満が約9秒続くと設定上限まで段階的に戻します。低画質でもキャラの断面と物理更新は共通です。
-- キャラの追加は [animals.ts](src/animals.ts) の一覧と [friends.ts](src/friends.ts)・[otter.ts](src/otter.ts) の定義を参照してください。選択は配列の番号で保存するため、新しいキャラは末尾に追加します。おやつの対応は [snacks.ts](src/snacks.ts)、絵は [icons.ts](src/icons.ts) にあります。
+- キャラの追加は [animals.ts](src/animals.ts) の一覧と [friends.ts](src/friends.ts)・[otter.ts](src/otter.ts)・[forest.ts](src/forest.ts) の定義を参照してください。選択は配列の番号で保存するため、新しいキャラは末尾に追加します。おやつの対応は [snacks.ts](src/snacks.ts)、絵は [icons.ts](src/icons.ts) にあります。
 
 </details>
 
@@ -178,7 +186,7 @@ npx vite preview
 | コマンド | 確認する内容 |
 | --- | --- |
 | `node tests/animals.mjs` | キャラ選択、保存、3方向からの描画 |
-| `node tests/feet.mjs` | 全9匹の接地を最大ズームで各24コマ確認 |
+| `node tests/feet.mjs` | 全15匹の接地を最大ズームで各24コマ確認 |
 | `node tests/snacks.mjs` | おやつの切り替え、フィーバー、分岐、4区間 |
 | `node tests/p1.mjs` | 鑑賞操作、トンネル、60秒完走とリトライ |
 | `node tests/lab.mjs` | 任意の向きからの表示とモーションのコマ送り |
