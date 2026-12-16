@@ -1,17 +1,21 @@
+import { favorite } from "./snacks";
 import { Motion, dt, clamp } from "./motion";
-import { rand, bend, hill } from "./roadMath";
-export type Kind = "nut" | "stone" | "root" | "branch";
+import { rand, bend, hill, zone } from "./roadMath";
+export type Kind = "snack" | "stone" | "root" | "branch" | "fork";
 export type Item = {
   z: number;
   x: number;
   kind: Kind;
   high: boolean;
   done: boolean;
+  gold: boolean;
 };
+const immunity = 1.55;
 export const balance = {
   life: 3,
+
   bonus: 50,
-  nut: 100,
+  snack: 100,
   interval: 2.6,
   maxSpeed: 16,
   boost: 1.5,
@@ -79,15 +83,82 @@ export class Game {
   speed = 10;
   energy = 2;
   boost = 0;
-  lives = balance.life;
+  readonly maxLives = balance.life;
+  lives = this.maxLives;
   combo = 0;
+  sparkle = 0;
+  charge = 0;
+  fever = 0;
+  fevers = 0;
+  collected = 0;
+  goldCount = 0;
+  section = 0;
+  progress = 0;
+  cleared = 0;
+  won = false;
+  missed = false;
+  get task() {
+    if (this.won) return "達成！ ＋1,000";
+    switch (zone(this.d)) {
+      case 0:
+        return "おやつ " + this.progress + "/8";
+      case 1:
+        return "金のおやつ " + this.progress + "/1";
+      case 2:
+        return "ブースト " + Math.floor(this.progress) + "/18m";
+      default:
+        return this.missed
+          ? "次の森で再挑戦"
+          : "ノーミス 残り" + Math.ceil(120 - (this.d % 120)) + "m";
+    }
+  }
+  advanceTask(stage: number, amount: number) {
+    if (this.relax || this.won || this.missed || stage !== this.section % 4)
+      return;
+    this.progress += amount;
+    if (this.progress >= [8, 1, 18, 1][stage]) {
+      this.won = true;
+      this.points += 1000;
+      this.cleared++;
+      this.announce("目標達成！ ＋1,000");
+      this.sound("gold");
+    }
+  }
+  notice = "";
+  noticeTime = 0;
+  announce(text: string) {
+    this.notice = text;
+    this.noticeTime = 1.25;
+  }
+  get food() {
+    return favorite();
+  }
+  get nextGate() {
+    let closest: Item | undefined;
+    for (const item of this.items.values())
+      if (
+        item.kind !== "snack" &&
+        !item.done &&
+        item.z >= this.d &&
+        (!closest || closest.z > item.z)
+      )
+        closest = item;
+    return closest;
+  }
   points = 0;
   inv = 0;
+  get damageAge() {
+    return this.inv > 0 ? immunity - this.inv : Infinity;
+  }
+  get settling() {
+    return this.lives <= 0 && this.damageAge < 0.72;
+  }
   paused = false;
   safe = false;
   fixed = 0;
   last = "—";
   auto = 34;
+  previous = 0;
   next = 38;
   count = 0;
   items = new Map<number, Item>();
@@ -101,58 +172,134 @@ export class Game {
   get score() {
     return Math.floor(this.d) + this.points;
   }
-  add(z: number, kind: Kind, x = 0, high = false) {
-    this.items.set(z, { z, x, kind, high, done: false });
+  add(z: number, kind: Kind, x = 0, high = false, gold = false) {
+    this.items.set(z, { z, x, kind, high, gold, done: false });
   }
   generate() {
     while (this.next < this.d + 110) {
       const i = this.count++,
-        r = rand(this.seed + i * 83),
-        kind: Kind =
-          i === 0 ? "root" : r < 0.34 ? "branch" : r < 0.68 ? "root" : "stone";
-      const z = this.next,
-        side = rand(i + this.seed * 42) * 1.15 - 0.575;
-      if (!this.relax) this.add(z, kind, kind === "stone" ? side : 0);
-      for (let j = 1; j <= 4; j++)
-        this.add(z - 26 + j * 4, "nut", this.relax ? 0 : side);
-      if (!this.relax && kind === "root") {
-        this.add(z - 2, "nut", side, true);
-        this.add(z + 2, "nut", side, true);
-      }
-      this.next += Math.ceil(
+        z = this.next,
+        r = rand(this.seed + i * 83);
+      const direction = rand(this.seed * 41 + i * 53) < 0.5 ? -1 : 1;
+      // Alternate compulsory actions with a choice of sides and open dodges.
+      const kind: Kind =
+        i === 0
+          ? "root"
+          : i === 1
+            ? "branch"
+            : i % 4 === 2
+              ? "fork"
+              : i % 4 === 3
+                ? "stone"
+                : r < 0.5
+                  ? "root"
+                  : "branch";
+      const speed = this.fixed || Math.min(balance.maxSpeed, 10 + z * 0.009);
+      const rhythm = 0.82 + 0.31 * rand(this.seed + 97 * i);
+      const gap = Math.ceil(
         Math.max(
           36,
-          (this.fixed || Math.min(balance.maxSpeed, 10 + z * 0.009)) *
-            balance.boost *
-            balance.interval,
+          speed * balance.boost * Math.max(1.65, balance.interval * rhythm),
         ),
       );
+      const side = direction * (0.39 + 0.16 * r);
+      if (!this.relax)
+        this.add(
+          z,
+          kind,
+          kind === "stone" ? -side * 0.65 : kind === "fork" ? direction : 0,
+        );
+      const path = (Math.floor(rand(i * 47 + this.seed) * 3) + i) % 3;
+      const length = Math.min(7, Math.floor((z - this.previous - 12) / 4));
+      for (let j = 0; j < length; j++) {
+        const t = j / (length - 1);
+        const x = this.relax
+          ? 0
+          : i === 0
+            ? side * t
+            : path === 0
+              ? side * (2 * t - 1)
+              : path === 1
+                ? side * Math.cos(2 * Math.PI * t)
+                : side * Math.sin(Math.PI * t * 0.5);
+        const spacing = Math.max(4, (z - this.previous - 18) / (length - 1));
+        this.add(z - 8 - Math.round(spacing * (length - 1 - j)), "snack", x);
+      }
+      if (!this.relax) {
+        if (kind === "root" || kind === "fork") {
+          this.add(z - 2, "snack", side, true, true);
+          this.add(z + 2, "snack", side, true);
+        }
+        if (kind === "branch" || kind === "fork")
+          this.add(
+            z + 1,
+            "snack",
+            kind === "fork" ? -side : side,
+            false,
+            kind === "branch",
+          );
+        if (kind === "stone") this.add(z + 1, "snack", side, false, true);
+      }
+      this.previous = z;
+      this.next += gap;
     }
   }
   check(o: Item) {
     if (o.done) return;
     const near = Math.abs(o.x - this.x),
       h = this.m.height;
-    if (o.kind === "nut") {
-      if (near > 0.34 || (o.high && h < 0.45) || (!o.high && h > 0.73)) return;
+    if (o.kind === "snack") {
+      const hot = this.fever > 0;
+      if (
+        !hot &&
+        (near > 0.34 || (o.high && h < 0.45) || (!o.high && h > 0.73))
+      )
+        return;
+      this.collected++;
+      this.sparkle = 0.26;
+      if (o.gold) {
+        this.goldCount++;
+        this.announce("金のおやつ ×3");
+      }
+
       this.points +=
-        balance.nut * Math.min(5, 1 + Math.floor(this.combo++ / 3));
+        balance.snack *
+        (hot ? 2 : 1) *
+        (o.gold ? 3 : 1) *
+        Math.min(5, 1 + Math.floor(this.combo++ / 3));
       this.energy = Math.min(2, this.energy + 0.3);
-      this.sound("nut");
+      this.sound(o.gold ? "gold" : "snack");
+      this.advanceTask(0, 1);
+      if (o.gold) this.advanceTask(1, 1);
+      if (!hot && !this.relax && ++this.charge >= 8) {
+        this.fevers++;
+        this.fever = 5;
+        this.charge = 0;
+        this.energy = 2;
+        this.announce("フィーバー！ 全回収 ×2");
+        this.sound("fever");
+      }
       this.last = "GET";
     } else {
       const pass =
-        o.kind === "branch"
+        o.kind === "branch" || (o.kind === "fork" && this.x * o.x < 0)
           ? this.m.state === "slide" && this.m.pose[5] > 0.32
           : h > 0.28 || (o.kind === "stone" && near > 0.42);
       if (pass) {
         this.points += balance.bonus;
         this.last = "OK";
+        if (o.kind === "fork") {
+          this.points += 150;
+          this.announce("分かれ道クリア ＋150");
+          this.sound("gold");
+        }
       } else if (this.inv <= 0 && !this.safe && !this.relax) {
         if (this.mode !== "timed") this.lives--;
         this.combo = 0;
-        this.inv = 1.55;
-        this.m.hit = 0.46;
+        if (this.section % 4 === 3) this.missed = true;
+        this.noticeTime = 0;
+        this.inv = immunity;
+        this.m.recoil(this.x - o.x);
         this.speed = 6;
         this.sound("hit");
         this.last = "MISS";
@@ -161,8 +308,18 @@ export class Game {
     o.done = true;
   }
   step(dir = 0, hold = false) {
-    if (this.paused || this.finished) return;
+    if (this.paused) return;
+    if (this.finished) {
+      if (this.settling) {
+        this.inv -= dt;
+        this.m.step(0);
+      }
+      return;
+    }
     if (this.mode === "watch") return this.watchStep();
+    this.sparkle = Math.max(0, this.sparkle - dt);
+    this.fever = Math.max(0, this.fever - dt);
+    this.noticeTime = Math.max(0, this.noticeTime - dt);
     this.generate();
     const m = this.m;
     if (this.relax && this.d >= this.auto) {
@@ -180,6 +337,14 @@ export class Game {
       dt *
       5;
     this.d += dt * this.speed;
+    if (active) this.advanceTask(2, dt * this.speed);
+    if (this.d >= (this.section + 1) * 120) {
+      this.advanceTask(3, 1);
+      this.section++;
+      this.progress = 0;
+      this.won = this.missed = false;
+      if (this.section % 4 === 2 && !this.relax) this.energy = 2;
+    }
     this.inv -= dt;
     this.target = clamp(this.target + dir * dt * 1.75, -0.68, 0.68);
     this.v += ((this.target - this.x) * 190 - this.v * 23) * dt;
@@ -197,7 +362,7 @@ export class Game {
       this.sound("step");
     for (const [z, o] of this.items) {
       if (z < this.d - 5) this.items.delete(z);
-      else if (o.kind === "nut" ? Math.abs(this.d - z) < 0.95 : this.d >= z)
+      else if (o.kind === "snack" ? Math.abs(this.d - z) < 0.95 : this.d >= z)
         this.check(o);
     }
   }

@@ -1,3 +1,6 @@
+import { favorite } from "./snacks";
+import { icon } from "./icons";
+import { zone, zones } from "./roadMath";
 import "./style.css";
 import { canvas, road, play } from "./scene";
 import { settings, save, Game, Gesture, balance, Kind, Mode } from "./game";
@@ -9,10 +12,23 @@ const prefs = settings(() => localStorage.fluffy),
   touch = new Gesture(),
   keys = new Set<string>();
 choose(prefs.animal);
+function snackBadge() {
+  const badge = ui.querySelector<HTMLCanvasElement>(".snackIcon");
+  if (!badge) return;
+  const food = favorite();
+  const ctx = badge.getContext("2d")!;
+  ctx.clearRect(0, 0, 128, 128);
+  ctx.drawImage(icon(food), 0, 0);
+  badge.title = food;
+  badge.setAttribute("aria-label", food);
+}
+const badgeHTML =
+  '<canvas class="snackIcon" width="128" height="128"></canvas>';
 function picker() {
   return (
     '<div class="picker">' +
     btn("prev", "‹") +
+    badgeHTML +
     '<select aria-label="キャラクター" name="animal">' +
     animals
       .map(
@@ -34,6 +50,7 @@ function picker() {
 function changeAnimal(i: number) {
   prefs.animal = (i + animals.length) % animals.length;
   choose(prefs.animal);
+  snackBadge();
   save(prefs);
   const select = ui.querySelector<HTMLSelectElement>('[name="animal"]');
   if (select) select.value = String(prefs.animal);
@@ -82,6 +99,7 @@ function watchPanel() {
 }
 function start(mode: Mode) {
   unlock();
+  if (!debug) seed = Math.floor(Math.random() * 1000000);
   game = new Game(mode === "relax" || mode === "watch", seed);
   game.mode = mode;
   hidden = false;
@@ -113,6 +131,10 @@ function show(next: string) {
   if (next === "run" && screen === "pause") last = performance.now();
   screen = next;
   game.paused = !["run", "title"].includes(screen);
+  document.body.classList.toggle(
+    "playing",
+    screen === "run" && game.mode !== "watch",
+  );
   canvas.style.touchAction = screen === "run" ? "none" : "auto";
   if (screen === "title") {
     game = new Game(true);
@@ -139,7 +161,10 @@ function show(next: string) {
         ? watchPanel()
         : btn("pause", "Ⅱ", "top") +
           (prefs.hud || game.mode === "timed"
-            ? '<div class="hud"></div>' + (guided ? "" : guide)
+            ? '<div class="hud"></div><div class="goal">' +
+              badgeHTML +
+              '<div class="progress"></div></div><div class="cue"></div>' +
+              (guided ? "" : guide)
             : "");
   if (next === "pause")
     ui.innerHTML =
@@ -161,6 +186,15 @@ function show(next: string) {
       Math.floor(game.d) +
       " m<br>BEST " +
       prefs[bestKey()] +
+      "<small>おやつ " +
+      game.collected +
+      "個（うち金 " +
+      game.goldCount +
+      "個）<br>フィーバー " +
+      game.fevers +
+      "回　目標達成 " +
+      game.cleared +
+      "回</small>" +
       retry +
       home +
       "</div>";
@@ -198,6 +232,7 @@ function show(next: string) {
       btn("back", "戻る", "primary") +
       "</div>";
   }
+  snackBadge();
 }
 ui.oninput = (e) => {
   const el = e.target as HTMLInputElement;
@@ -262,14 +297,19 @@ ui.onclick = (e) => {
   }
 };
 show("title");
-canvas.onpointerdown = (e) => {
+// Include the gutters on wide phones. A swipe starting on pause is still a gesture.
+let pauseTap = false;
+document.body.onpointerdown = (e) => {
   if (screen !== "run" || touch.id !== -1) return;
   if (game.mode === "watch") {
+    if (e.target !== canvas) return;
     hidden = !hidden;
     ui.innerHTML = watchPanel();
     return;
   }
-  canvas.setPointerCapture(e.pointerId);
+  if ((e.target as Element).closest("details")) return;
+  pauseTap = !!(e.target as Element).closest('[data-act="pause"]');
+  if (!pauseTap) canvas.setPointerCapture(e.pointerId);
   touch.begin(
     e.pointerId,
     e.clientX,
@@ -278,8 +318,12 @@ canvas.onpointerdown = (e) => {
     game.target,
   );
 };
-canvas.onpointermove = (e) => {
+document.body.onpointermove = (e) => {
   if (e.pointerId !== touch.id) return;
+  if (pauseTap && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 10) {
+    pauseTap = false;
+    if (e.buttons) canvas.setPointerCapture(e.pointerId);
+  }
   const action = touch.move(e.pointerId, e.clientX, e.clientY);
   if (action === "jump") game.m.jump();
   if (action === "slide") game.m.slide();
@@ -292,11 +336,11 @@ canvas.onpointermove = (e) => {
       0.68,
     );
 };
-canvas.onpointerup = (e) => {
-  canvas.onpointermove?.call(canvas, e);
+document.body.onpointerup = (e) => {
+  document.body.onpointermove?.call(document.body, e);
   touch.cancel(e.pointerId);
 };
-canvas.onpointercancel = canvas.onlostpointercapture = (e) =>
+document.body.onpointercancel = document.body.onlostpointercapture = (e) =>
   touch.cancel(e.pointerId);
 canvas.oncontextmenu = (e) => e.preventDefault();
 window.onkeydown = (e) => {
@@ -326,7 +370,10 @@ function suspend() {
   if (screen === "run") show("pause");
   quiet();
 }
-window.onblur = suspend;
+// Mobile browser chrome may briefly take focus during a vertical swipe.
+window.onblur = () => {
+  if (document.hidden || !matchMedia("(pointer: coarse)").matches) suspend();
+};
 document.addEventListener("freeze", suspend);
 window.addEventListener("pagehide", suspend);
 document.onvisibilitychange = () => {
@@ -340,7 +387,9 @@ if (location.search.includes("game=1")) {
   box.open = true;
   box.innerHTML =
     '<summary>Game Lab</summary><a href="?debug=1">Character Lab</a><pre></pre>seed <input name=seed type=number value=12>速度 <input name=fixed type=number value=0>無敵<input type=checkbox name=safe><select><option>高</option><option>中</option><option>低</option></select><br>' +
-    ["root", "branch", "stone", "nut"].map((k) => btn(k, k)).join("") +
+    ["root", "branch", "stone", "fork", "snack"]
+      .map((k) => btn(k, k))
+      .join("") +
     "<br>" +
     Object.entries(balance)
       .map(
@@ -375,7 +424,7 @@ if (location.search.includes("game=1")) {
   };
   box.onclick = (e) => {
     const k = (e.target as HTMLElement).dataset.act;
-    if (k) game.add(Math.floor(game.d + 26), k as Kind);
+    if (k) game.add(Math.floor(game.d + 26), k as Kind, k === "fork" ? 1 : 0);
   };
 }
 let last = performance.now(),
@@ -412,7 +461,7 @@ function frame(now: number) {
       acc -= dt;
     }
     game.countdown(delta);
-    if (game.finished) {
+    if (game.finished && !game.settling) {
       newBest = game.score > prefs[bestKey()];
       if (newBest) {
         prefs[bestKey()] = game.score;
@@ -429,6 +478,8 @@ function frame(now: number) {
     prefs.reduced,
   );
   if (debug) {
+    debug.dataset.distance = String(game.d);
+    debug.dataset.fever = String(game.fever);
     debug.dataset.state = game.m.state;
     debug.dataset.x = String(game.x);
     debug.dataset.boost = String(game.boost);
@@ -443,12 +494,64 @@ function frame(now: number) {
       "<br><span>" +
       (game.mode === "timed"
         ? Math.ceil(game.remaining) + " 秒"
-        : "♥".repeat(game.lives)) +
+        : "♥".repeat(game.lives) + "♡".repeat(game.maxLives - game.lives)) +
       "</span>　" +
       game.combo +
       ' COMBO<i style="width:' +
       game.energy * 50 +
-      '%"></i>';
+      '%"></i>' +
+      (game.relax
+        ? ""
+        : '<small class="task">' +
+          zones[zone(game.d)] +
+          "　" +
+          game.task +
+          "</small>");
+    const progress = ui.querySelector<HTMLElement>(".progress")!;
+    const gate = game.nextGate;
+    const hot = game.fever > 0;
+    progress.parentElement!.classList.toggle("hot", hot);
+    progress.innerHTML = game.relax
+      ? game.food + "　" + game.collected + "個"
+      : (hot
+          ? "フィーバー ×2　" + game.fever.toFixed(1) + "秒"
+          : game.food + "　" + game.charge + "/8") +
+        '<i style="width:' +
+        (hot ? game.fever * 20 : game.charge * 12.5) +
+        '%"></i>';
+    const cue = ui.querySelector<HTMLElement>(".cue")!;
+    const ahead = gate ? (gate.z - game.d) / game.speed : Infinity;
+    const phase = zone(game.d);
+    let hint =
+      game.noticeTime > 0
+        ? game.notice
+        : game.relax
+          ? zones[phase]
+          : game.d < 20
+            ? "8個でフィーバー！"
+            : game.d % 120 < 15
+              ? zones[phase]
+              : "";
+    if (gate && ahead < 1.8) {
+      const jump =
+        gate.kind === "root" || (gate.kind === "fork" && game.x * gate.x >= 0);
+      if (gate.kind === "fork" && ahead > 0.63)
+        hint =
+          gate.x > 0
+            ? "左 ↓ スライド　右 ↑ ジャンプ"
+            : "左 ↑ ジャンプ　右 ↓ スライド";
+      else if (gate.kind === "stone") hint = "↔ よける　または ↑";
+      else
+        hint =
+          (ahead < 0.59 ? "今！ " : "") + (jump ? "↑ ジャンプ" : "↓ スライド");
+    }
+    const hurt = game.damageAge < 1 && ahead >= 1.8;
+    cue.classList.toggle("damage", hurt);
+    cue.textContent = hurt
+      ? game.mode === "timed"
+        ? "スピードダウン！"
+        : "♥ ライフ −1"
+      : hint;
     if (game.d > 42) {
       guided = true;
       ui.querySelector(".hint")?.remove();

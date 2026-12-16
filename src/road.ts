@@ -1,4 +1,4 @@
-import { tunnel } from "./roadMath";
+import { tunnel, zone } from "./roadMath";
 import { rand, bend, hill } from "./roadMath";
 export { bend, hill };
 import { clamp } from "./motion";
@@ -48,46 +48,60 @@ function crown(
   }
 }
 const greens = ["#246951", "#39854e", "#76ae43", "#bada51"];
-const trees = Array.from({ length: 5 }, (_, i) =>
-  art(230, 440, (c) => {
-    const w = 27 + i * 3;
-    for (let j = 0; j < 4; j++) {
-      c.fillStyle = ["#503938", "#764332", "#995635", "#bd7442"][j];
-      c.beginPath();
-      c.moveTo(115 - w + j * 7, 162);
-      c.lineTo(115 + w - j * 11, 162);
-      c.quadraticCurveTo(
-        101 + w - j * 12,
-        405,
-        115 + w * 2 - j * 17,
-        432 - j * 3,
-      );
-      c.lineTo(110 - w * 2 + j * 11, 437 - j * 6);
-      c.quadraticCurveTo(106 - w + j * 8, 392, 115 - w + j * 7, 162);
-      c.fill();
-    }
-    for (let j = 0; j < 36; j++)
-      dot(
-        c,
-        90 + rand(i * 80 + j) * w * 1.45,
-        181 + rand(j + 590) * 220,
-        1 + rand(j) * 3,
-        rand(j + 80) * 32,
-        "#512c302e",
-      );
-    for (let j = 0; j < 3; j++) crown(c, 55 + j * 56, 146, 55, i + j, greens);
-    for (let j = 0; j < 6; j++)
-      crown(
-        c,
-        50 + (j % 3) * 62,
-        204 + rand(i * 45 + j) * 50 - j * 20,
-        47 + j * 2,
-        i + j,
-        greens,
-      );
-    for (let j = 0; j < 4; j++)
-      crown(c, 78 + j * 26, 420 - rand(i + j) * 12, 20, i + j, greens);
-  }),
+const palettes = [
+  greens,
+  ["#a74467", "#df7090", "#ff9eb2", "#ffd7d6"],
+  ["#903630", "#cb4d1f", "#f58b24", "#ffd35c"],
+  ["#213252", "#2f496c", "#376891", "#59a4aa"],
+];
+const grasses = [
+  ["#98c843", "#a5cf49"],
+  ["#b8cb68", "#c4d373"],
+  ["#e5a032", "#edb544"],
+  ["#346563", "#387777"],
+];
+const trees = palettes.map((greens) =>
+  Array.from({ length: 5 }, (_, i) =>
+    art(230, 440, (c) => {
+      const w = 27 + i * 3;
+      for (let j = 0; j < 4; j++) {
+        c.fillStyle = ["#503938", "#764332", "#995635", "#bd7442"][j];
+        c.beginPath();
+        c.moveTo(115 - w + j * 7, 162);
+        c.lineTo(115 + w - j * 11, 162);
+        c.quadraticCurveTo(
+          101 + w - j * 12,
+          405,
+          115 + w * 2 - j * 17,
+          432 - j * 3,
+        );
+        c.lineTo(110 - w * 2 + j * 11, 437 - j * 6);
+        c.quadraticCurveTo(106 - w + j * 8, 392, 115 - w + j * 7, 162);
+        c.fill();
+      }
+      for (let j = 0; j < 36; j++)
+        dot(
+          c,
+          90 + rand(i * 80 + j) * w * 1.45,
+          181 + rand(j + 590) * 220,
+          1 + rand(j) * 3,
+          rand(j + 80) * 32,
+          "#512c302e",
+        );
+      for (let j = 0; j < 3; j++) crown(c, 55 + j * 56, 146, 55, i + j, greens);
+      for (let j = 0; j < 6; j++)
+        crown(
+          c,
+          50 + (j % 3) * 62,
+          204 + rand(i * 45 + j) * 50 - j * 20,
+          47 + j * 2,
+          i + j,
+          greens,
+        );
+      for (let j = 0; j < 4; j++)
+        crown(c, 78 + j * 26, 420 - rand(i + j) * 12, 20, i + j, greens);
+    }),
+  ),
 );
 const plants = Array.from({ length: 8 }, (_, i) =>
   art(80, 70, (c) => {
@@ -236,6 +250,25 @@ export class Road {
       rows = this.rows;
     c.imageSmoothingEnabled = false;
     c.drawImage(sky, -195 - bend(d) * 67, h - 300);
+    const stage = zone(d);
+    const fade = clamp(((d % 120) - 96) / 24, 0, 1);
+    const tints = ["#f9ef7900", "#ff99b957", "#ff892f66", "#182055d9"];
+    for (let j = 0; j < 2; j++) {
+      c.globalAlpha = j ? fade : 1 - fade;
+      c.fillStyle = tints[(stage + j) % 4];
+      c.fillRect(0, 0, 390, h + 50);
+    }
+    c.globalAlpha = 1;
+    if (stage === 3 || (stage === 2 && fade > 0)) {
+      c.globalAlpha = stage === 3 ? 1 - fade : fade;
+      const x = 231 + bend(d) * 28;
+      dot(c, x, 155, 43, 43, "#fff8b12e");
+      dot(c, x, 155, 30, 30, "#fff1ad");
+      dot(c, x + 11, 146, 26, 26, "#273963");
+      for (let i = 0; i < 35; i++)
+        dot(c, rand(i * 17) * 390, rand(i + 87) * 225, 1.6, 1.6, "#fff9cc");
+      c.globalAlpha = 1;
+    }
     c.fillStyle = "#8bbc63";
     c.fillRect(0, h + 48, 390, 845 - h);
     let clip = 3000;
@@ -250,7 +283,7 @@ export class Road {
         q = rows[i + 1],
         { x, y, s, w, seed, z } = p;
       if (y >= p.clip + 1 || y < q.y) continue;
-      c.fillStyle = seed % 2 ? "#98c843" : "#a5cf49";
+      c.fillStyle = grasses[zone(z)][Math.abs(seed % 2)];
       c.fillRect(0, q.y - 1, 390, y - q.y + 2);
       for (let j = 0; j < 3; j++) {
         const a = w * (1.09 - j * 0.045),
@@ -304,7 +337,7 @@ export class Road {
           if ((z + sign) % 4 === 0 && tx + 230 * s > 0 && tx - 230 * s < 390) {
             dot(c, tx, y, 151 * s, 20 * s, "#32552455");
             c.drawImage(
-              trees[Math.floor(r * 5)],
+              trees[zone(z)][Math.floor(r * 5)],
               tx - 230 * s,
               y - 870 * s,
               460 * s,

@@ -1,4 +1,6 @@
-import { tunnel } from "./roadMath";
+import { impact } from "./impact";
+import { icon } from "./icons";
+import { tunnel, zone } from "./roadMath";
 import { Road, bend, dot, Paint } from "./road";
 import { contactShadows } from "./feet";
 import { sprite } from "./render";
@@ -42,27 +44,63 @@ import { Segment } from "./road";
 let current: Game;
 function objects(ctx: CanvasRenderingContext2D, p: Segment) {
   const o = current.items.get(p.z);
-  if (!o || p.z < current.d - 1 || (o.done && o.kind === "nut")) return;
+  if (!o || p.z < current.d - 1 || (o.done && o.kind === "snack")) return;
   if (p.z < current.d) ctx.globalAlpha *= 1 + p.z - current.d;
-  ctx.translate(p.x + p.w * o.x, p.y);
+  const pull =
+    o.kind === "snack" && current.fever > 0
+      ? Math.max(0, 1 - (p.z - current.d) / 10)
+      : 0;
+  ctx.translate(
+    p.x + p.w * (o.kind === "fork" ? 0 : o.x + (current.x - o.x) * pull),
+    p.y,
+  );
   ctx.scale(p.s, p.s);
   const oval = (x: number, y: number, w: number, h: number, color: string) =>
     dot(ctx, x, y, w, h, color);
   const brown = "#602e22";
-  if (o.kind === "nut") {
+  if (o.kind === "snack") {
     oval(0, 0, 32, 9, "#783c2444");
     ctx.translate(0, (o.high ? -190 : -58) + 6 * Math.sin(current.d + p.z));
-    ctx.rotate(0.31);
-    oval(0, 0, 43, 44, "#fff89092");
-    oval(0, 0, 31, 35, "#fff8ae");
-    oval(0, 0, 27, 32, brown);
-    oval(0, 0, 23, 28, "#ed7924");
-    oval(-5, 2, 16, 21, "#ffaf24");
-    oval(-11, 3, 5, 10, "#fff49d");
-    oval(0, -32, 5, 12, brown);
-    oval(0, -15, 32, 15, brown);
-    oval(-1, -19, 29, 9, "#985028");
-    oval(-11, -22, 10, 3, "#db8942");
+    ctx.rotate(Math.sin(current.d * 0.4 + p.z) * 0.14);
+    if (o.gold) {
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const r = i % 2 ? 51 : 67;
+        ctx.lineTo(Math.cos(i * 0.314159) * r, Math.sin(i * 0.314159) * r);
+      }
+      ctx.fillStyle = "#ffb500";
+      ctx.fill();
+      ctx.strokeStyle = "#fff9ae";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+    oval(0, 0, 44, 44, o.gold ? "#fff6a1" : "#fffbd6dc");
+    ctx.drawImage(icon(current.food), -48, -48, 96, 96);
+    return;
+  }
+  if (o.kind === "fork") {
+    const width = p.w / p.s;
+    for (const sign of [-1, 1]) {
+      const up = sign === o.x;
+      ctx.save();
+      ctx.translate(sign * width * 0.5, up ? -26 : -143);
+      for (const [j, color] of [brown, "#b95625", "#ed9344"].entries()) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 58 - 16 * j;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-width * 0.44, -j * 5);
+        ctx.lineTo(width * 0.44, -j * 5);
+        ctx.stroke();
+      }
+      for (let k = -1; k <= 1; k++) oval(k * 79, 0, 16, 8, brown);
+      if (p.z - current.d > 1) {
+        ctx.translate(sign * (up ? -77 : 57), up ? -68 : -100);
+        ctx.scale(1, up ? -1 : 1);
+        arrow(ctx, up ? "#008563" : "#7350bd");
+      }
+      ctx.restore();
+    }
     return;
   }
   if (o.kind === "stone") {
@@ -99,17 +137,20 @@ function objects(ctx: CanvasRenderingContext2D, p: Segment) {
     const dir = o.kind === "branch" ? 1 : -1;
     ctx.translate(0, -118);
     ctx.scale(1, dir);
-    oval(0, 0, 47, 47, "#fff5bc");
-    oval(0, 0, 41, 41, "#cb3d28");
-    ctx.lineWidth = 13;
-    ctx.lineJoin = ctx.lineCap = "round";
-    ctx.strokeStyle = "white";
-    ctx.beginPath();
-    ctx.moveTo(-20, -7);
-    ctx.lineTo(0, 12);
-    ctx.lineTo(20, -7);
-    ctx.stroke();
+    arrow(ctx, dir > 0 ? "#7350bd" : "#008563");
   }
+}
+function arrow(ctx: CanvasRenderingContext2D, color: string) {
+  dot(ctx, 0, 0, 47, 47, "#fff5bc");
+  dot(ctx, 0, 0, 41, 41, color);
+  ctx.lineWidth = 13;
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.strokeStyle = "white";
+  ctx.beginPath();
+  ctx.moveTo(-20, -7);
+  ctx.lineTo(0, 12);
+  ctx.lineTo(20, -7);
+  ctx.stroke();
 }
 export function play(g: Game, alpha: number, title: boolean, reduced: boolean) {
   current = g;
@@ -126,6 +167,39 @@ export function play(g: Game, alpha: number, title: boolean, reduced: boolean) {
     title ? 345 : 316 * zoom,
   );
   if (reduced) return;
+  if (!title && g.inv > 0)
+    impact(
+      c,
+      195 + (g.x - road.camera) * 298,
+      690 - g.m.height * 159,
+      g.damageAge,
+      g.inv,
+    );
+  if (g.sparkle > 0) {
+    const t = 1 - g.sparkle / 0.26;
+    c.globalAlpha = 1 - t;
+    for (let i = 0; i < 6; i++) {
+      const angle = (i * Math.PI) / 3;
+      const x =
+        195 + (g.x - road.camera) * 298 + Math.cos(angle) * (96 + 44 * t);
+      const y =
+        596 - g.m.height * 159 + Math.sin(angle) * (76 + 38 * t) - 28 * t;
+      dot(c, x, y, 2.6, 8, "#fffacc");
+      dot(c, x, y, 7, 2.4, "#fffacc");
+    }
+    c.globalAlpha = 1;
+  }
+  if (g.fever > 0) {
+    c.strokeStyle = "#fff490";
+    c.lineWidth = 7;
+    c.strokeRect(0, 0, 390, 844);
+    for (let i = 0; i < 18; i++) {
+      const x = (i % 2 ? 360 : 30) + 22 * Math.sin(i + g.d * 0.5),
+        y = (i * 113 + g.d * 24) % 860;
+      dot(c, x, y, 3, 10, "#fff48d");
+      dot(c, x, y, 9, 3, "#fffcd2");
+    }
+  }
   if (g.boost > 0.05) {
     c.strokeStyle = "#fff9c8";
     c.lineWidth = 2;
@@ -155,6 +229,7 @@ export function play(g: Game, alpha: number, title: boolean, reduced: boolean) {
       );
     }
   }
+  const stage = zone(g.d);
   for (let i = 0; i < (road.low ? 5 : 20); i++) {
     const y = (i * 137 + g.d * 6) % 854;
     dot(
@@ -162,8 +237,8 @@ export function play(g: Game, alpha: number, title: boolean, reduced: boolean) {
       (i * 83 + Math.sin(g.d * 0.18 + i) * 34 + 390) % 390,
       y,
       2 + (i % 3),
-      2 + (i % 3),
-      "#fffbb79c",
+      stage === 1 || stage === 2 ? 2 : 2 + (i % 3),
+      ["#fffbb79c", "#ffc6df", "#ff863a", "#fff884"][stage],
     );
   }
 }

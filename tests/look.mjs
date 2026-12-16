@@ -15,7 +15,7 @@ try {
     };
   });
   await p.goto("http://localhost:5173/?game=1");
-  await p.selectOption("select", { index: 2 });
+  await p.selectOption("details select", { index: 2 });
   await p.click("[data-act=endless]");
   await p.click("[data-act=branch]");
   await p.click("summary");

@@ -87,7 +87,7 @@ test("gesture exclusivity, second pointer, cancel", () => {
 test("score, invulnerability, combo and pause", () => {
   const g = new Game();
   for (let i = 0; i < 4; i++) {
-    g.add(i, "nut");
+    g.add(i, "snack");
     const o = g.items.get(i)!;
     g.check(o);
     g.check(o);
@@ -132,7 +132,7 @@ test("seed, continuous hills, sufficient time even at boost", () => {
     assert.deepEqual(g.items, b.items);
     let last = 0;
     for (const o of g.items.values())
-      if (o.kind !== "nut") {
+      if (o.kind !== "snack") {
         assert((o.z - last) / speed / 1.5 > 1.5);
         last = o.z;
       }
@@ -148,7 +148,7 @@ test("relax mode and boost depletion", () => {
   assert(jumped);
   assert.equal(g.lives, 3);
   assert.equal(g.energy, 0);
-  assert([...g.items.values()].every((o) => o.kind === "nut"));
+  assert([...g.items.values()].every((o) => o.kind === "snack"));
 });
 test("storage unavailable, corrupt, valid", () => {
   assert.deepEqual(
@@ -232,4 +232,124 @@ test("all nine animals have articulated ears and identical sole height", () => {
     );
     assert.deepEqual(bottoms.slice(4), [0.5, 0.5, 0.5, 0.5], animal.name);
   }
+});
+
+import { setActive } from "../src/animals";
+import { snacks } from "../src/snacks";
+test("switching animals swaps the collectible for an existing course", () => {
+  const g = new Game();
+  g.generate();
+  const seen = new Set();
+  try {
+    for (let i = 0; i < animals.length; i++) {
+      setActive(i);
+      assert(g.food);
+      seen.add(g.food);
+    }
+    assert.equal(seen.size, animals.length);
+    assert.equal(Object.keys(snacks).length, animals.length);
+  } finally {
+    setActive(0);
+  }
+});
+test("each fork accepts the signed jump or the opposite slide", () => {
+  for (const direction of [-1, 1])
+    for (const jump of [true, false])
+      for (const correct of [true, false]) {
+        const g = new Game();
+        g.x = direction * (jump === correct ? 0.45 : -0.45);
+        if (jump) g.m.jump();
+        else g.m.slide();
+        for (let i = 0; i < 46; i++) g.m.step();
+        g.add(1, "fork", direction);
+        g.check(g.items.get(1)!);
+        assert.equal(g.lives, correct ? 3 : 2);
+        assert.equal(g.points, correct ? 200 : 0);
+      }
+});
+test("fever doubles snacks, collects across the road, pauses, and expires", () => {
+  const g = new Game();
+  for (let i = 0; i < 8; i++) {
+    g.add(i, "snack");
+    g.check(g.items.get(i)!);
+  }
+  assert.equal(g.fevers, 1);
+  assert.equal(g.fever, 5);
+  assert.equal(g.cleared, 1);
+  const before = g.points;
+  g.add(11, "snack", -0.66, true, true);
+  g.check(g.items.get(11)!);
+  assert.equal(g.points - before, 1800);
+  assert.equal(g.goldCount, 1);
+  g.paused = true;
+  g.step();
+  assert.equal(g.fever, 5);
+  g.paused = false;
+  g.fever = dt;
+  g.step();
+  assert.equal(g.fever, 0);
+  g.add(12, "snack", 0.65, true);
+  g.check(g.items.get(12)!);
+  assert.equal(g.collected, 9);
+});
+test("area objectives reset and award once per area", () => {
+  const g = new Game();
+  g.d = 119.99;
+  g.step();
+  g.add(121, "snack", 0, false, true);
+  g.check(g.items.get(121)!);
+  assert.equal(g.cleared, 1);
+  g.advanceTask(1, 1);
+  assert.equal(g.cleared, 1);
+  g.d = 239.99;
+  g.step();
+  for (let i = 0; i < 180; i++) g.step(0, true);
+  assert.equal(g.cleared, 2);
+  g.d = 359.99;
+  g.step();
+  g.d = 479.99;
+  g.step();
+  assert.equal(g.cleared, 3);
+  const missed = new Game();
+  missed.d = 360;
+  missed.section = 3;
+  missed.add(360, "root");
+  missed.check(missed.items.get(360)!);
+  missed.d = 479.99;
+  missed.step();
+  assert.equal(missed.cleared, 0);
+});
+test("damage recoils once, recovers and settles before result without scoring", () => {
+  const g = new Game();
+  const hit = () => {
+    g.add(0, "root");
+    g.check(g.items.get(0)!);
+  };
+  hit();
+  assert.equal(g.lives, 2);
+  g.step();
+  hit();
+  assert.equal(g.lives, 2);
+  assert.ok(g.damageAge > 0);
+  for (let i = 0; i < 200; i++) g.step();
+  assert.equal(g.m.hit, 0);
+  assert.equal(g.damageAge, Infinity);
+  g.lives = 1;
+  hit();
+  assert.ok(g.finished && g.settling);
+  const score = g.score;
+  for (let i = 0; i < 100; i++) g.step();
+  assert.equal(g.score, score);
+  assert.ok(!g.settling);
+});
+test("timed hits slow down without losing hearts or changing the clock", () => {
+  const g = new Game();
+  g.mode = "timed";
+  const time = g.remaining;
+  g.add(0, "branch");
+  g.check(g.items.get(0)!);
+  assert.equal(g.lives, 3);
+  assert.equal(g.remaining, time);
+  assert.equal(g.speed, 6);
+  assert.equal(g.damageAge, 0);
 });

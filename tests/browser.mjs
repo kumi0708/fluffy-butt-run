@@ -65,7 +65,7 @@ try {
   ]) {
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(140);
-    const rect = await p.locator("canvas").boundingBox();
+    const rect = await p.locator("#app > canvas").boundingBox();
     console.log(width, height, rect);
     assert(
       rect.width > 150 &&
@@ -86,6 +86,9 @@ try {
   await p.screenshot({ path: "docs/play.png" });
   await p.keyboard.press("Escape");
   await click("retry");
+  await p.waitForSelector(".cue.damage", { timeout: 15000 });
+  assert.match(await p.locator(".cue").textContent(), /ライフ/);
+  await p.screenshot({ path: "docs/damage.png" });
   await p.waitForSelector("[data-act=retry]", { timeout: 35000 });
   console.log(await p.locator(".panel").innerText());
   await click("retry");
@@ -116,7 +119,11 @@ try {
   await p.waitForTimeout(200);
   await p.locator("#app").screenshot({ path: "docs/jump.png" });
   await state("run");
-  await swipe(165, 630);
+  await touch("Start", 350, 48);
+  await touch("Move", 345, 115);
+  await p.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await touch("End");
+  assert.equal(await p.locator(".panel").count(), 0);
   await state("slide");
   await touch("Start", 120, 540);
   await p.waitForFunction(

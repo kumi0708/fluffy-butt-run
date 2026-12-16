@@ -350,3 +350,89 @@ article > .picker button:active {
   height: 100%;
   appearance: none;
 }
+canvas.snackIcon {
+  position: static;
+  inset: auto;
+  width: 9cqw !important;
+  height: 9cqw !important;
+  flex: none;
+}
+article > .picker canvas.snackIcon {
+  position: absolute;
+  left: 26.5%;
+  top: 32.85%;
+  width: 10cqw !important;
+  height: 10cqw !important;
+  padding: 0.45cqw;
+  border: 0.68cqw solid #65371f;
+  border-radius: 50%;
+  background: #fff5ce;
+  z-index: 1;
+  box-shadow: 0 0.7cqw #65371f;
+}
+article > .picker select {
+  padding-left: 6cqw;
+  width: 48cqw;
+  font-size: 4.65cqw;
+}
+.goal,
+.cue {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  white-space: nowrap;
+  color: #fff9df;
+  background: #48281ee0;
+  padding: 1cqw 4cqw;
+  border-radius: 8cqw;
+}
+.goal {
+  bottom: max(6.5%, calc(env(safe-area-inset-bottom) + 5cqw));
+}
+.progress i {
+  display: block;
+  height: 1.4cqw;
+  margin-top: 0.6cqw;
+  background: #ffcf39;
+  border-radius: 1cqw;
+}
+.goal.hot {
+  background: #bd4115;
+  color: white;
+  box-shadow: 0 0 0 0.8cqw #ffdd60;
+}
+.cue {
+  top: max(16%, calc(env(safe-area-inset-top) + 25cqw));
+  padding: 1.5cqw 4cqw;
+  font-size: 4.1cqw;
+}
+.cue:empty {
+  display: none;
+}
+.task {
+  display: block;
+  margin-top: 1.1cqw;
+  font-size: 3.2cqw;
+  color: #ffdf96;
+}
+.cue.damage {
+  color: #fff8de;
+  background: #ad343e;
+  border: 0.65cqw solid #fff2c8;
+  box-shadow: 0 0.9cqw #662c25;
+}
+html,
+body {
+  overscroll-behavior: none;
+}
+body.playing,
+body.playing #app,
+body.playing button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

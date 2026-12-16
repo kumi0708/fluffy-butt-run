@@ -31,6 +31,14 @@ export class Motion {
   state = "run";
   buffer = 0;
   hit = 0;
+  private hitSide = 1;
+  recoil(offset: number) {
+    this.hit = 0.62;
+    this.hitSide = Math.sign(offset) || (Math.sin(this.phase) < 0 ? -1 : 1);
+    this.squash.v += 5;
+    this.ear.v -= 38;
+    this.tail.v += this.hitSide * 32;
+  }
   speed = 10;
   turn = 0;
   secondary = true;
@@ -129,8 +137,8 @@ export class Motion {
             ? 0.22
             : air
               ? -0.09 + 0.1 * h
-              : this.hit > 0.2
-                ? 0.18
+              : this.hit > 0.53
+                ? 0.21
                 : 0,
         slide ? 7 : 5,
         0.46,
@@ -159,7 +167,7 @@ export class Motion {
     a[4] =
       wave * c.bodyRoll -
       lean * c.cornerLean +
-      this.hit * 25 * s(this.hit * 30);
+      this.hitSide * 14 * (this.hit / 0.62) ** 2 * s((0.62 - this.hit) * 26);
     a[5] = q;
     a[6] = jig(this.left, -1);
     a[7] = jig(this.right, 1);
