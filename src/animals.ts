@@ -19,6 +19,7 @@ function animal(kind: "rabbit" | "cat" | "tanuki"): AnimalDefinition {
     name: bunny ? "しろうさぎ" : cat ? "三毛ねこ" : "たぬき",
     height: bunny ? 49 : 43,
     depth: 64,
+    uprightTail: bunny ? 0 : cat ? 18 : 13,
     pivots,
     weight: hamster.weight,
     gait: {
@@ -70,7 +71,7 @@ function animal(kind: "rabbit" | "cat" | "tanuki"): AnimalDefinition {
         if (Y < -5 || Y > 23 || Z > 6 || u > 15) return -1;
         for (let i = 0; i <= 12; i++) {
           const t = i / 12;
-          const dx = X - (cat ? 7 : 5) * Math.sin(t * 2.9);
+          const dx = X - (cat ? 2.3 : 0) * Math.sin(t * 6.28);
           const dy = Y - (cat ? 18 : 12) * t,
             dz = Z + 5 * Math.sin(t * 2.15);
           const radius = cat ? 3.15 : 4.6 + 1.6 * Math.sin(t * 3);

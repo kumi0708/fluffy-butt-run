@@ -58,6 +58,7 @@ const profiles = {
       rumpDeformation: 2,
       bodyRoll: 5,
       tailSpringFrequency: 4.8,
+      tailTempo: 1.18,
     },
   },
 } satisfies Record<string, Profile>;
@@ -70,9 +71,9 @@ function brush(x: number, y: number, z: number, squirrel: boolean) {
   if (y < -5 || z > 5 || x < -8) return -1;
   for (let i = 0; i <= 20; i++) {
     const t = i / 20;
-    const dx = x - (squirrel ? 14 : 11) * Math.sin(t * (squirrel ? 2.78 : 1.9));
+    const dx = x - 1.5 * Math.sin(t * 5);
     const dy = y - (squirrel ? 24 : 12) * t;
-    const dz = z + 5 * Math.sin(t * 2.55);
+    const dz = z + 6 * Math.sin(t * 2.55);
     const r = 3 + (squirrel ? 4.95 : 2.2) * Math.sin(t * 2.5);
     if (dx * dx + dy * dy + dz * dz > r * r) continue;
     if (squirrel)
@@ -105,6 +106,7 @@ export function friend(kind: keyof typeof profiles): AnimalDefinition {
     weight: hamster.weight,
     height: 46,
     depth: 68,
+    uprightTail: dog || guinea ? 0 : chin ? 12 : 24,
     paint(x, y, z, id, p) {
       const X = x - p[0],
         Y = y - p[1],

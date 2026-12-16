@@ -13,7 +13,8 @@ layout(location=0) in vec3 position;
 layout(location=1) in float part;
 layout(location=2) in vec3 pivot;
 layout(location=3) in vec3 color;
-uniform float a[16];
+uniform float a[17];
+uniform float uprightTail;
 uniform vec3 angle,weight;
 uniform bool markers, flexibleTail;
 out vec3 rgb;
@@ -33,18 +34,35 @@ void main(){
  }else if(part>1.5){
  p.xy=pivot.xy+rot(-side*(10.+5.*a[11]))*(p.xy-pivot.xy);
  p.y+=a[11];p.z+=a[11];
- }else if(part>.5 && flexibleTail){
- // Anchor the root; delay the wave progressively towards the tip.
- float t=smoothstep(1.,20.,length(p-pivot));
- p.y+=t*(a[9]+sin(a[0]-2.4*t)*a[1]*2.);
- p.x+=t*(a[8]-a[2]);
- p.z+=t*(a[8]*.65+1.);
- }else if(part>.5){p.xy=pivot.xy+rot(a[8]*6.)*(p.xy-pivot.xy);p.x+=a[8];p.y+=a[9];p.z-=.8;}
+ }else if(part>.5){
+ vec3 local=p-pivot;
+ float root=a[8]/3.;
+ if(flexibleTail){
+   float t=smoothstep(0.,22.,-local.z);
+   float swing=mix(root,a[16],t);
+   local.xz=rot(55.*swing)*(local.xz);
+   local.y+=t*(a[9]+1.8*sin(a[0]-2.4*t)*a[1]);
+ }else if(uprightTail>0.){
+   float t=smoothstep(0.,uprightTail,local.y);
+   float swing=mix(root,a[16],t);
+   local.xy=rot(-swing*(uprightTail>21.?32.:46.))*local.xy;
+   local.y+=t*a[9];
+ }else{
+   local.xy=rot(27.*a[16])*local.xy;
+   local.x+=3.4*a[16];
+   local.y+=a[9];local.z-=.8;
+ }
+ p=pivot+local;
+ }
  float w=(1.-foot)*(1.-smoothstep(weight.x,weight.y,p.z))*(1.-smoothstep(weight.z,34.,p.y));
  float j=mix(a[6],a[7],smoothstep(-9.,9.,p.x));
- p.x+=w*(a[2]+j*p.x*.065);
- p.y+=w*j*.65;
- p.z-=w*j*.48;
+ // Compress the planted side and round it out. Keep the spine, tail
+ // attachment and feet out of the local deformation.
+ float cheek=part<.5?w*smoothstep(1.,10.,abs(p.x)):0.;
+ float soft=clamp(j,-2.8,2.8)*cheek;
+ p.x+=w*a[2]-soft*sign(p.x)*.68;
+ p.y+=soft*.84;
+ p.z+=soft*.66;
  p.xz=rot(a[3]*(.4+.6*w)*(1.-foot))*p.xz;
  p.y-=18.;
  p.yz=rot(a[13]*(1.-foot)) *p.yz;
@@ -58,7 +76,7 @@ void main(){
  if(flexibleTail && part==1. && abs(p.x)>27.)p.x=sign(p.x)*(27.+8.*(1.-exp(-(abs(p.x)-27.)/8.)));
  // Compress only the tips of long ears as they approach the sprite edge.
  if(part>1.5 && part<3.5 && p.y>30.)p.y=30.+5.5*(1.-exp(-(p.y-30.)/5.5));
- gl_Position=vec4(p.xy/36.,p.z/48.,1.);gl_PointSize=6.;
+ gl_Position=vec4(p.xy/36.,p.z/64.,1.);gl_PointSize=6.;
  rgb=markers?vec3(0.,.8,.65):color;
 }`;
 export function renderer(canvas: HTMLCanvasElement) {
@@ -110,6 +128,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     angle = u("angle"),
     marker = u("markers");
   const setShape = () => {
+    g.uniform1f(u("uprightTail"), active.uprightTail ?? 0);
     g.uniform3fv(u("weight"), active.weight);
     g.uniform1i(u("flexibleTail"), Number(!!active.flexibleTail));
   };

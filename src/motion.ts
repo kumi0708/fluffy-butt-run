@@ -10,6 +10,7 @@ export const defaults = {
   rumpSpringFrequency: 5,
   rumpDampingRatio: 0.62,
   tailSpringFrequency: 4,
+  tailTempo: 0.76,
   tailDampingRatio: 0.53,
   landingSquash: 0.17,
   cornerLean: 13,
@@ -45,11 +46,12 @@ export class Motion {
   left = new Spring();
   right = new Spring();
   tail = new Spring();
+  tailTip = new Spring();
   squash = new Spring();
   lean = new Spring();
   ear = new Spring();
   lift = new Spring();
-  pose = new Float32Array(16);
+  pose = new Float32Array(17);
   prev = this.pose.slice();
   out = this.pose.slice();
   get phaseName() {
@@ -71,7 +73,7 @@ export class Motion {
     }
   }
   sample(a: number) {
-    for (let i = 0; i < 16; i++)
+    for (let i = 0; i < this.pose.length; i++)
       this.out[i] = this.prev[i] + (this.pose[i] - this.prev[i]) * a;
     return this.out;
   }
@@ -87,7 +89,7 @@ export class Motion {
       this.squash.x = 0.36 * c.landingSquash;
       this.squash.v = 8 * c.landingSquash * 6.4;
       this.lift.v = -66;
-      this.left.v = this.right.v = 34;
+      this.left.v = this.right.v = -43;
     } else if (this.state === "prep" && this.time >= 0.085) {
       this.state = "air";
       this.time = 0;
@@ -146,32 +148,37 @@ export class Motion {
       -0.16,
       0.51,
     );
+    // The raised paw lifts its hip. Carry the weight over the opposite paw
+    // a little later, letting the soft tissue follow through on reversal.
+    const shift = s(p - 0.32) * gait;
     const jig = (spring: Spring, sign: number) =>
       this.secondary
         ? spring.step(
-            sign * (wave - inertia) * c.rumpDeformation,
+            sign * (wave - inertia) * c.rumpDeformation * 1.22,
             c.rumpSpringFrequency,
             c.rumpDampingRatio,
           )
         : 0;
     const tail = this.tail.step(
-      wave - inertia,
+      s(p * c.tailTempo) * gait - inertia * 0.55,
       c.tailSpringFrequency,
       c.tailDampingRatio,
     );
     const a = this.pose;
     a[0] = p;
     a[1] = gait;
-    a[2] = wave * c.pelvisSway - inertia * 2;
-    a[3] = c.pelvisYaw * wave + lean * 12;
+    a[2] = -shift * c.pelvisSway * 1.48 - inertia * 2;
+    a[3] = -c.pelvisYaw * shift + lean * 12;
     a[4] =
-      wave * c.bodyRoll -
+      wave * c.bodyRoll * 1.15 -
       lean * c.cornerLean +
       this.hitSide * 14 * (this.hit / 0.62) ** 2 * s((0.62 - this.hit) * 26);
     a[5] = q;
     a[6] = jig(this.left, -1);
     a[7] = jig(this.right, 1);
-    a[8] = tail * 3;
+    a[8] = clamp(tail) * 3;
+    // A second spring lets the tip finish its sweep after the root reverses.
+    a[16] = clamp(this.tailTip.step(tail, c.tailSpringFrequency * 1.18, 0.64));
     a[9] = this.lift.step(bob * 1.5 + h * 3, 4, 0.54);
     a[10] = (1 + bob) * c.bodyBob;
     a[11] = this.ear.step(bob - boost * 2, 5, 0.6);

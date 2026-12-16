@@ -32,7 +32,7 @@ function forest(
   return {
     name,
     height: 46,
-    depth: 70,
+    depth: long ? 96 : 70,
     flexibleTail: long,
     weight: hamster.weight,
     pivots: [
@@ -51,6 +51,7 @@ function forest(
       bodyBob: deer ? 1.42 : panda ? 0.78 : 1.12,
       rumpSpringFrequency: wool ? 3.9 : pig ? 4.4 : 5,
       tailSpringFrequency: long ? 3.1 : 4.5,
+      tailTempo: fox ? 0.86 : red ? 0.64 : 0.76,
       landingSquash: wool || pig ? 0.21 : 0.17,
     },
     paint(x, y, z, id, pivot) {
@@ -65,16 +66,11 @@ function forest(
       }
       if (id === 1) {
         if (long) {
-          // A swept brush, angled to one side to leave the footfalls visible.
-          const t = Math.max(
-            0,
-            Math.min(1, (X * 0.88 + Y * 0.35 - Z * 0.42) / 21),
-          );
+          // Build on the centreline; the shader bends the brush in either direction.
+          const t = Math.max(0, Math.min(1, -Z / 21));
           const r = red ? 5.5 - 1.8 * t : 4 + 3 * Math.sin(t * 3.7) - 1.4 * t;
           if (
-            (X - 18 * t) ** 2 +
-              (Y - 11 * t * t + 3 * t) ** 2 +
-              (Z + 9 * t) ** 2 >
+            X ** 2 + (Y - 11 * t * t + 3 * t) ** 2 + (Z + 21 * t) ** 2 >
             r * r
           )
             return -1;

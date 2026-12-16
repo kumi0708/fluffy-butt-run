@@ -7,15 +7,15 @@ const brown = 0x884b32,
 
 // The tail curves out of the rump, tapering away from the broad root.
 function tail(x: number, y: number, z: number) {
-  if (x < -6 || z > 6 || y > 7 || y < -10) return -1;
+  if (Math.abs(x) > 6 || z > 6 || y > 7 || y < -10) return -1;
   for (let i = 0; i <= 24; i++) {
     const t = i / 24,
       r = 5.7 - 4.1 * t;
-    const dx = x - 18 * t * t,
-      dy = y + 6 * Math.sin(t * 2.5),
-      dz = z + 10.5 * Math.sin(t * 1.64);
+    const dx = x,
+      dy = y + 2 * Math.sin(t * 4.4) - 2 * t,
+      dz = z + 22 * t;
     if (dx * dx + dy * dy + dz * dz <= r * r)
-      return dy < -1 ? 0x653429 : t > 0.84 ? 0x733c2b : 0x995336;
+      return dy < -1 ? 0x653429 : t > 0.84 ? 0x703328 : 0xb76940;
   }
   return -1;
 }
@@ -30,7 +30,7 @@ export const otter: AnimalDefinition = {
     ...hamster.pivots.slice(4),
   ],
   height: 40,
-  depth: 68,
+  depth: 92,
   flexibleTail: true,
   weight: [-19, 9, 20],
   gait: {
@@ -42,6 +42,7 @@ export const otter: AnimalDefinition = {
     bodyRoll: 3.6,
     rumpSpringFrequency: 4.6,
     tailSpringFrequency: 3.5,
+    tailTempo: 0.66,
     tailDampingRatio: 0.64,
   },
   paint(x, y, z, id, pivot) {

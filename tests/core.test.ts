@@ -367,3 +367,74 @@ test("timed hits slow down without losing hearts or changing the clock", () => {
   assert.equal(g.speed, 6);
   assert.equal(g.damageAge, 0);
 });
+test("difficulty ramps after 120m and keeps extra room before forks", () => {
+  for (const mode of ["endless", "timed"] as const) {
+    for (let seed = 1; seed <= 32; seed++) {
+      const g = new Game(false, seed),
+        baseline = new Game(true, seed);
+      g.mode = mode;
+      g.fixed = baseline.fixed = 16;
+      for (let i = 0; i < 30; i++) {
+        const z = g.next;
+        baseline.next = z;
+        baseline.previous = g.previous;
+        g.d = baseline.d = z - 109;
+        g.generate();
+        baseline.generate();
+        const gap = g.next - z,
+          original = baseline.next - z;
+        if (z <= 120) assert.equal(gap, original);
+        if (z >= 480 && !g.items.get(z)?.pair) {
+          const ratio = gap / original;
+          assert.ok(ratio > 0.87 && ratio <= 1);
+          if (i % 4 === 1) assert.ok(ratio > 0.95);
+          if (i % 4 === 3) assert.ok(ratio < 0.93);
+        }
+      }
+    }
+  }
+});
+
+test("tail sweeps both ways and the tip follows the root at run and boost speeds", () => {
+  for (const speed of [10, 16, 24]) {
+    const m = new Motion();
+    let left = false,
+      right = false,
+      delay = false;
+    for (let n = 0; n < 360; n++) {
+      m.step(speed);
+      const a = m.sample(0.5);
+      if (n < 60) continue;
+      left ||= a[16] < -0.55;
+      right ||= a[16] > 0.55;
+      delay ||= a[8] > 0.75 && a[16] < -0.1;
+    }
+    assert.ok(left && right && delay, "speed " + speed);
+  }
+});
+test("paired gates alternate actions and only reward two successful moves", () => {
+  const orders = new Set();
+  for (let seed = 1; seed <= 24; seed++) {
+    const g = new Game(false, seed);
+    g.d = 300;
+    g.generate();
+    const [a, b] = [...g.items.values()].filter((o) => o.pair);
+    assert.equal(a.pair, 1);
+    assert.equal(b.pair, 2);
+    assert.notEqual(a.kind, b.kind);
+    orders.add(a.kind);
+    assert.ok((b.z - a.z) / ((10 + a.z * 0.009) * 1.5) >= 1.8);
+    const start = g.points;
+    for (const o of [a, b]) {
+      g.m = new Motion();
+      if (o.kind === "root") g.m.jump();
+      else g.m.slide();
+      for (let i = 0; i < 36; i++) g.m.step();
+      if (seed % 2 && o === a) g.m = new Motion();
+      g.check(o);
+    }
+    assert.equal(g.pairs, seed % 2 ? 0 : 1);
+    assert.equal(g.points - start, seed % 2 ? 50 : 600);
+  }
+  assert.equal(orders.size, 2);
+});

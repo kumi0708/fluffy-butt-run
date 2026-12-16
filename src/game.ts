@@ -9,6 +9,7 @@ export type Item = {
   high: boolean;
   done: boolean;
   gold: boolean;
+  pair?: 1 | 2;
 };
 const immunity = 1.55;
 export const balance = {
@@ -92,6 +93,10 @@ export class Game {
   fevers = 0;
   collected = 0;
   goldCount = 0;
+  pairs = 0;
+  private pairStarted = false;
+  private recoveryGap = 0;
+  pairReward = 0;
   section = 0;
   progress = 0;
   cleared = 0;
@@ -182,26 +187,53 @@ export class Game {
         r = rand(this.seed + i * 83);
       const direction = rand(this.seed * 41 + i * 53) < 0.5 ? -1 : 1;
       // Alternate compulsory actions with a choice of sides and open dodges.
+      const pair = this.relax
+        ? undefined
+        : i % 8 === 4
+          ? 1
+          : i % 8 === 5
+            ? 2
+            : undefined;
       const kind: Kind =
-        i === 0
-          ? "root"
-          : i === 1
+        pair === 2
+          ? rand(this.seed + (i - 1) * 83) < 0.5
             ? "branch"
-            : i % 4 === 2
-              ? "fork"
-              : i % 4 === 3
-                ? "stone"
-                : r < 0.5
-                  ? "root"
-                  : "branch";
+            : "root"
+          : i === 0
+            ? "root"
+            : i === 1
+              ? "branch"
+              : i % 4 === 2
+                ? "fork"
+                : i % 4 === 3
+                  ? "stone"
+                  : r < 0.5
+                    ? "root"
+                    : "branch";
       const speed = this.fixed || Math.min(balance.maxSpeed, 10 + z * 0.009);
       const rhythm = 0.82 + 0.31 * rand(this.seed + 97 * i);
-      const gap = Math.ceil(
-        Math.max(
-          36,
-          speed * balance.boost * Math.max(1.65, balance.interval * rhythm),
-        ),
+      // Ease into shorter gaps, leaving more time to read the fork.
+      const ramp = this.relax ? 0 : clamp((z - 120) / 360, 0, 1);
+      const reduction = i % 4 === 1 ? 0.02 : kind === "stone" ? 0.1 : 0.06;
+      const interval = balance.interval * rhythm * (1 - ramp * reduction);
+      let gap = Math.ceil(
+        Math.max(36, speed * balance.boost * Math.max(1.65, interval)),
       );
+      // Borrow distance from the pair and give it back before the fork.
+      if (pair === 1) {
+        this.recoveryGap = Math.max(
+          0,
+          Math.min(
+            Math.round(gap * 0.23),
+            gap - Math.ceil(speed * balance.boost * 1.8),
+            gap - 30,
+          ),
+        );
+        gap -= this.recoveryGap;
+      } else if (pair === 2) {
+        gap += this.recoveryGap;
+        this.recoveryGap = 0;
+      }
       const side = direction * (0.39 + 0.16 * r);
       if (!this.relax)
         this.add(
@@ -209,6 +241,7 @@ export class Game {
           kind,
           kind === "stone" ? -side * 0.65 : kind === "fork" ? direction : 0,
         );
+      if (pair) this.items.get(z)!.pair = pair;
       const path = (Math.floor(rand(i * 47 + this.seed) * 3) + i) % 3;
       const length = Math.min(7, Math.floor((z - this.previous - 12) / 4));
       for (let j = 0; j < length; j++) {
@@ -285,6 +318,16 @@ export class Game {
         o.kind === "branch" || (o.kind === "fork" && this.x * o.x < 0)
           ? this.m.state === "slide" && this.m.pose[5] > 0.32
           : h > 0.28 || (o.kind === "stone" && near > 0.42);
+      if (o.pair === 1) this.pairStarted = pass;
+      if (o.pair === 2) {
+        if (pass && this.pairStarted) {
+          this.pairs++;
+          this.points += 500;
+          this.pairReward = 1.2;
+          this.sound("fever");
+        }
+        this.pairStarted = false;
+      }
       if (pass) {
         this.points += balance.bonus;
         this.last = "OK";
@@ -317,6 +360,7 @@ export class Game {
       return;
     }
     if (this.mode === "watch") return this.watchStep();
+    this.pairReward = Math.max(0, this.pairReward - dt);
     this.sparkle = Math.max(0, this.sparkle - dt);
     this.fever = Math.max(0, this.fever - dt);
     this.noticeTime = Math.max(0, this.noticeTime - dt);

@@ -200,7 +200,9 @@ function show(next: string) {
       game.fevers +
       "回　目標達成 " +
       game.cleared +
-      "回</small>" +
+      "回" +
+      (game.pairs ? "<br>2連続クリア　" + game.pairs + "回" : "") +
+      "</small>" +
       retry +
       home +
       "</div>";
@@ -549,7 +551,20 @@ function frame(now: number) {
         hint =
           (ahead < 0.59 ? "今！ " : "") + (jump ? "↑ ジャンプ" : "↓ スライド");
     }
-    const hurt = game.damageAge < 1 && ahead >= 1.8;
+    const pairing = gate?.pair && ahead < 2.45;
+    if (pairing) {
+      const jump = gate.kind === "root";
+      const move = jump ? "↑ ジャンプ" : "↓ スライド";
+      hint =
+        (ahead < 0.59 ? "今！ " : "") +
+        (gate.pair === 1
+          ? "① " + move + " → ② " + (jump ? "↓" : "↑")
+          : "② " + move);
+    }
+    const reward = game.pairReward > 0 && ahead >= 1.8 && !pairing;
+    if (reward) hint = "2連続クリア！ ＋500";
+    cue.classList.toggle("pair", !!pairing || reward);
+    const hurt = game.damageAge < 1 && ahead >= 1.8 && !pairing;
     cue.classList.toggle("damage", hurt);
     cue.textContent = hurt
       ? game.mode === "timed"

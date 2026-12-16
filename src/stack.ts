@@ -7,6 +7,7 @@ export interface AnimalDefinition {
   height?: number;
   depth?: number;
   flexibleTail?: boolean;
+  uprightTail?: number;
   weight: Point;
   paint: (x: number, y: number, z: number, id: number, p: Point) => number;
 }
