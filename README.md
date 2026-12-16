@@ -2,9 +2,9 @@
 
 **[ブラウザで遊ぶ](https://kumi0708.github.io/fluffy-butt-run/)**
 
-森の獣道を、4匹の小動物から選んで走る縦画面ランゲームです。ドングリを追いかけて得点を伸ばす「エンドレス」と、自動ジャンプを眺められる「癒やしラン」に加え、鑑賞モードと60秒タイムアタックを選べます。
+森の獣道を、8匹の小動物から選んで走る縦画面ランゲームです。ドングリを追いかけて得点を伸ばす「エンドレス」と、自動ジャンプを眺められる「癒やしラン」に加え、鑑賞モードと60秒タイムアタックを選べます。
 
-An original portrait runner with four procedurally stacked animals, spring-driven animation and a seed-based forest. Try Endless, Relax, a 60-second score attack or slow-motion viewing. No external artwork, models or audio are required.
+An original portrait runner with eight procedurally stacked animals, spring-driven animation and a seed-based forest. Try Endless, Relax, a 60-second score attack or slow-motion viewing. No external artwork, models or audio are required.
 
 [仕様書](fluffy-butt-run-spec.md) · [タイトル](docs/title.png) · [プレイ画面](docs/play.png) · [ジャンプ](docs/jump.png)
 
@@ -12,11 +12,11 @@ An original portrait runner with four procedurally stacked animals, spring-drive
 
 ## キャラクター
 
-キャラクター左右の矢印またはタイトル下の名前を押して、ハムスター、しろうさぎ、三毛ねこ、たぬきを選べます。ポーズ画面でも変更でき、選択は端末に保存されます。Character Labの選択はゲームと独立しています。
+キャラクター左右の矢印またはタイトル下の名前を押して、ハムスター、しろうさぎ、三毛ねこ、たぬき、モルモット、チンチラ、リス、コーギーを選べます。ポーズ画面でも変更でき、選択は端末に保存されます。Character Labの選択はゲームと独立しています。
 
-しろうさぎは上下の弾み、三毛ねこは速めの足運びと曲がった尻尾、たぬきはゆっくり大きな腰振りが特徴です。走行速度、ジャンプの高さ、判定と得点ルールは共通です。
+しろうさぎは上下の弾み、三毛ねこは速めの足運びと曲がった尻尾、たぬきはゆっくり大きな腰振りが特徴です。モルモットは小刻みに、チンチラは弾むように走ります。リスは大きな尻尾が遅れて揺れ、コーギーは白いハート形の毛が左右に揺れます。走行速度、ジャンプの高さ、判定と得点ルールは共通です。
 
-![後方・斜め・正面から見た4匹](docs/animals.png)
+![後方・斜め・正面から見た8匹](docs/animals.png)
 
 ## 起動
 
@@ -54,7 +54,7 @@ npm run dev
 
 ## 描画と動き
 
-- src/stack.ts と src/animals.ts でハムスターは48×56セルの水平断面を40層、仲間は48×64セルを43〜49層生成します。空きを−1、黒を0とし、各部品の境界で露出する面を抽出。胴体と頭は滑らかに合成し、別々に動く足、耳、尻尾の隠れた境界も保持します。
+- src/stack.ts、src/animals.ts、src/friends.ts でハムスターは48×56セルの水平断面を40層、仲間は48×64〜68セルを43〜49層生成します。空きを−1、黒を0とし、各部品の境界で露出する面を抽出。胴体と頭は滑らかに合成し、別々に動く足、耳、尻尾の隠れた境界も保持します。
 - src/render.ts ではモデルのXが右、Yが上、Zが進行方向です。外向き右手則で三角形を生成し、ローカルのピボット回転から親の回転へ進みます。右手系の視点で奥が負になるビューZを正射影で反転した結果として、クリップZにはモデル奥行きの正方向を使います。カリングなし、全パーツ共通の深度テスト。192角のWebGL2キャンバスを最近傍拡大します。
 - src/motion.ts は1/120秒の固定更新と描画補間を使用。左右のばね、遅れる尻尾、体重移動と足運びを重ねます。踏み切り約90ms、滞空約640ms、着地約240ms。伸縮に合わせて横幅を補い、着地直後にばねへ速度を与えます。
 - src/road.ts は1m単位の道路を投影し、丘の遮蔽を手前から求め、奥から描きます。森は生成済みのCanvasを再利用し、木や草花をまとめて描画。キャラクターは通常1回のWebGL描画で、Game LabのGL回数にCanvas 2Dの背景は含みません。

@@ -1,3 +1,4 @@
+import { friend } from "./friends";
 import { defaults } from "./motion";
 import { hamster, type AnimalDefinition } from "./stack";
 
@@ -152,6 +153,10 @@ export const animals = [
   animal("rabbit"),
   animal("cat"),
   animal("tanuki"),
+  friend("guinea"),
+  friend("chin"),
+  friend("squirrel"),
+  friend("corgi"),
 ];
 export let active = hamster;
 export function setActive(index: number) {

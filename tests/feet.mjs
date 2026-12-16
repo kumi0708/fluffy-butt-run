@@ -4,7 +4,7 @@ try {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   await p.goto("http://localhost:5173");
   const click = (name) => p.click('[data-act="' + name + '"]');
-  for (const id of ["0", "1", "2", "3"]) {
+  for (const id of ["0", "1", "2", "3", "4", "5", "6", "7"]) {
     await p.selectOption("[name=animal]", id);
     await click("watch");
     await p.locator("[name=distance]").evaluate((e) => {
@@ -27,19 +27,23 @@ try {
         await new Promise((done) =>
           requestAnimationFrame(() => requestAnimationFrame(done)),
         );
+        const sx = src.width / 390,
+          sy = src.height / 844;
         if (i % 2 === 0)
           ctx.drawImage(
             src,
-            15,
-            570,
-            360,
-            150,
+            15 * sx,
+            570 * sy,
+            360 * sx,
+            150 * sy,
             (i % 6) * 180,
             Math.floor(i / 6) * 112,
             360,
             112,
           );
-        const data = src.getContext("2d").getImageData(70, 693, 250, 8).data;
+        const data = src
+          .getContext("2d")
+          .getImageData(70 * sx, 693 * sy, 250 * sx, 8 * sy).data;
         let feet = 0;
         for (let j = 0; j < data.length; j += 4)
           if (
@@ -50,7 +54,14 @@ try {
           )
             feet++;
         if (feet < 20)
-          throw Error("No supporting paw on frame " + i + " pixels " + feet);
+          throw Error(
+            "Animal " +
+              id +
+              " no supporting paw on frame " +
+              i +
+              " pixels " +
+              feet,
+          );
       }
       document.body.append(strip);
     }, id);
