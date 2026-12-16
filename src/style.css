@@ -359,7 +359,7 @@ canvas.snackIcon {
 }
 article > .picker canvas.snackIcon {
   position: absolute;
-  left: 26.5%;
+  left: 18%;
   top: 32.85%;
   width: 10cqw !important;
   height: 10cqw !important;
@@ -371,8 +371,8 @@ article > .picker canvas.snackIcon {
   box-shadow: 0 0.7cqw #65371f;
 }
 article > .picker select {
-  padding-left: 6cqw;
-  width: 48cqw;
+  padding: 0 14cqw 0 10cqw;
+  width: 65cqw;
   font-size: 4.65cqw;
 }
 .goal,
@@ -435,4 +435,18 @@ body.playing button {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+}
+.rosterCount {
+  pointer-events: none;
+  font-size: 3.2cqw;
+  color: #fff6d7;
+  background: #784024;
+  border-radius: 5cqw;
+  padding: 0.7cqw 1.6cqw;
+}
+article > .picker .rosterCount {
+  position: absolute;
+  top: 35.23%;
+  transform: translateY(-50%);
+  right: 20%;
 }

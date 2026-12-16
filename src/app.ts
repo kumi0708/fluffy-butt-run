@@ -11,6 +11,16 @@ import { choose, model } from "./render";
 const prefs = settings(() => localStorage.fluffy),
   touch = new Gesture(),
   keys = new Set<string>();
+const launchURL = new URL(location.href);
+const requested = animals.findIndex(
+  (a) => a.name === launchURL.searchParams.get("animal"),
+);
+if (requested >= 0) {
+  prefs.animal = requested;
+  save(prefs);
+  launchURL.searchParams.delete("animal");
+  history.replaceState(history.state, "", launchURL);
+}
 choose(prefs.animal);
 function snackBadge() {
   const badge = ui.querySelector<HTMLCanvasElement>(".snackIcon");
@@ -42,7 +52,11 @@ function picker() {
           "</option>",
       )
       .join("") +
-    "</select>" +
+    '</select><span class="rosterCount">' +
+    (animals.indexOf(active) + 1) +
+    "/" +
+    animals.length +
+    " ▾</span>" +
     btn("next", "›") +
     "</div>"
   );
@@ -53,6 +67,8 @@ function changeAnimal(i: number) {
   snackBadge();
   save(prefs);
   const select = ui.querySelector<HTMLSelectElement>('[name="animal"]');
+  const count = ui.querySelector(".rosterCount");
+  if (count) count.textContent = prefs.animal + 1 + "/" + animals.length + " ▾";
   if (select) select.value = String(prefs.animal);
 }
 const app = document.createElement("main"),
