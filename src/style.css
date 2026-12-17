@@ -555,3 +555,10 @@ article > .picker .rosterCount {
   border: 0.6cqw solid #ffda71;
   box-shadow: 0 0.8cqw #473a24;
 }
+.panel .rosterCount {
+  display: none;
+}
+.panel .openRoster {
+  white-space: nowrap;
+  font-size: 3.9cqw;
+}

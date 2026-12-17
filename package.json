@@ -3,13 +3,26 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build --base=./ && node worker.mjs",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "mobile:build": "tsc && vite build --mode native --base=./ --outDir dist-native",
+    "mobile:sync": "npm run mobile:build && cap sync",
+    "mobile:icons": "node mobile-icons.mjs",
+    "ios": "npm run mobile:sync && cap open ios",
+    "android": "npm run mobile:sync && cap open android"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "playwright": "^1.66.0",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
   }
 }

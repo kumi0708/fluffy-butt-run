@@ -376,6 +376,27 @@ function suspend() {
   if (screen === "run") show("pause");
   quiet();
 }
+if (import.meta.env.MODE === "native") {
+  void import("@capacitor/app").then(({ App }) => {
+    void App.addListener("appStateChange", ({ isActive }) => {
+      if (!isActive) suspend();
+      else {
+        last = performance.now();
+        acc = 0;
+      }
+    });
+    void App.addListener("backButton", () => {
+      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (dialog) dialog.close();
+      else if (screen === "title") void App.minimizeApp();
+      else if (screen === "run") show("pause");
+      else if (screen === "pause") {
+        unlock();
+        show("run");
+      } else show(screen === "settings" ? back : "title");
+    });
+  });
+}
 // Mobile browser chrome may briefly take focus during a vertical swipe.
 window.onblur = () => {
   if (document.hidden || !matchMedia("(pointer: coarse)").matches) suspend();
@@ -388,7 +409,7 @@ document.onvisibilitychange = () => {
   acc = 0;
 };
 let debug: HTMLElement | undefined;
-if (location.search.includes("game=1")) {
+if (import.meta.env.MODE !== "native" && location.search.includes("game=1")) {
   const box = document.createElement("details");
   box.open = true;
   box.innerHTML =

@@ -215,3 +215,7 @@ Playwright WebKit 27.2での確認はエミュレーションです。iOS Safari
 公開先のサブパスに対応するため、Viteのベースパスは相対指定です。サービスワーカーは本番ビルドでのみ登録し、HTTPSまたはlocalhostで動作します。
 
 [ゲーム仕様書](fluffy-butt-run-spec.md) · [テストコード](tests/) · [PWAマニフェスト](public/manifest.webmanifest)
+
+## iOS・Android 版
+
+[モバイル版のビルドと実機確認](docs/mobile.md) に、Capacitor での同期、起動方法、配信用の署名準備をまとめています。
