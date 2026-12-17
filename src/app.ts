@@ -237,6 +237,9 @@ function show(next: string) {
           );
         })
         .join("") +
+      (import.meta.env.MODE === "native"
+        ? btn("privacy", "プライバシーポリシー")
+        : "") +
       btn("back", "戻る", "primary") +
       "</div>";
   }
@@ -259,6 +262,17 @@ ui.onclick = (e) => {
   const action = (e.target as HTMLElement).dataset.act;
   if (!action) return;
   unlock();
+  if (action === "privacy") {
+    const dialog = document.createElement("dialog");
+    dialog.className = "privacy";
+    dialog.innerHTML =
+      '<iframe title="プライバシーポリシー" src="./privacy.html"></iframe><button>閉じる</button>';
+    dialog.querySelector("button")!.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+    return;
+  }
   if (action === "roster") return openRoster(changeAnimal);
   if (action === "prev" || action === "next") {
     changeAnimal(animals.indexOf(active) + (action === "next" ? 1 : -1));

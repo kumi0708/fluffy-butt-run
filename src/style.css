@@ -562,3 +562,24 @@ article > .picker .rosterCount {
   white-space: nowrap;
   font-size: 3.9cqw;
 }
+dialog.privacy {
+  width: min(92vw, 580px);
+  border: 3px solid #65371f;
+  border-radius: 18px;
+  background: #fff7df;
+  padding: 0;
+  text-align: center;
+}
+.privacy iframe {
+  display: block;
+  width: 100%;
+  height: 65dvh;
+  border: none;
+}
+.privacy button {
+  margin: 10px;
+  min-height: 44px;
+  padding: 8px 26px;
+  border: 2px solid #65371f;
+  box-shadow: none;
+}
